@@ -182,9 +182,10 @@ button{font:inherit;color:inherit}
 .yr{font-size:38px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 .yr small{display:block;font-size:11px;color:var(--mute);font-weight:400;margin-top:3px}
 .tlr{display:flex;flex-direction:column;gap:6px}
-#year{width:100%;accent-color:var(--acc);height:24px}
+#year{width:100%;accent-color:var(--acc);height:24px;cursor:pointer}
 #evs{font-size:12.5px;color:#c9d2e0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ticks{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mute);margin-top:-4px}
+.ticks{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mute);margin-top:-4px;gap:4px}
+.ticks span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tl-toggle{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:12px;color:var(--mute);cursor:pointer;white-space:nowrap}
 .tl-toggle:hover{color:var(--ink);background:rgba(255,255,255,.12)}
 </style>
@@ -193,8 +194,8 @@ button{font:inherit;color:inherit}
   <button id="play" type="button" aria-label="Play / Pause">▶</button>
   <div class="yr" id="yrTxt">2026<small></small></div>
   <div class="tlr">
-    <input type="range" id="year" min="1967" max="2026" step="1" value="2026" aria-label="Year">
-    <div class="ticks"><span>1967</span><span>1976</span><span>1985</span><span>1993</span><span>2002</span><span>2011</span><span>2021</span><span>2026</span></div>
+    <input type="range" id="year" min="0" max="1" step="1" value="0" aria-label="Year">
+    <div class="ticks" id="tlTicks"></div>
     <div id="evs"></div>
   </div>
   <button type="button" class="tl-toggle" id="btnCompactTl">—</button>
@@ -366,7 +367,7 @@ const I18N = {
       st: 'Станции',
       hist: 'История',
       ren: 'Названия',
-      m28: '28 Май',
+      m28: 'Разделение линий',
       leg: 'Легенда',
     },
     yrSub: 'на конец года',
@@ -618,384 +619,26 @@ const M28 = [
       ru:'16.12.2008 — открытие станции Джафар Джаббарлы по первому пути.' }],
 ];
 
+/* Только годы, в которых были события (открытия, переименования, стройка) */
+const ACTIVE_YEARS = [...new Set([
+  ...HIST.map(h => +h[0].slice(0, 4)),
+  ...REN.map(r => +r[0].slice(0, 4)),
+  2025,
+  2026,
+])].sort((a, b) => a - b);
+
 /* ================= ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ================= */
 const trObj = o => (o && typeof o === 'object' && !Array.isArray(o)) ? (o[LANG] ?? o.az ?? '') : (o ?? '');
 const yf = s => { const [Y, M = '7', D = '1'] = s.split('-'); return +Y + ((+M - 1) * 30.5 + (+D)) / 366; };
 const isOpen = (s, Y) => yf(s) <= Y + 0.999;
-const fmtD = s => { const p = s.split('-'); return p.length === 3 ? `${p[2]}.${p[1]}.${p[0]}` : p.length === 2 ? `${p[1]}.${p[0]}` : p[0]; };
-const nameAt = (st, Y) => {
-  const list = st.names[LANG] || st.names.az;
-  let n = list[0][1];
-  for (const [d, nm] of list) if (isOpen(d, Y)) n = nm;
-  return n;
-};
-const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-const pts3 = p => p.map(q => V(q[0], q[1], q[2] ?? 0));
-const mkCurve = pts => new THREE.CatmullRomCurve3(pts, false, 'centripetal');
-function offsetPts(pts, off) {
-  const nrm = (a, b) => { const t = new THREE.Vector3(b.x - a.x, 0, b.z - a.z).normalize(); return new THREE.Vector3(-t.z, 0, t.x); };
-  return pts.map((p, i) => {
-    const pr = pts[i - 1], nx = pts[i + 1];
-    let n;
-    if (pr && nx) { const n1 = nrm(pr, p), n2 = nrm(p, nx); n = n1.clone().add(n2); const l = n.length(); if (l < 1e-6) n = n1; else { n.divideScalar(l); n.multiplyScalar(1 / Math.max(n.dot(n1), 0.5)); } }
-    else n = nx ? nrm(p, nx) : nrm(pr, p);
-    return p.clone().addScaledVector(n, off);
-  });
-}
-function beam(a, b, r, mat) {
-  const len = a.distanceTo(b), g = new THREE.CylinderGeometry(r, r, len, 10);
-  const m = new THREE.Mesh(g, mat);
-  m.position.copy(a).add(b).multiplyScalar(.5);
-  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
-  return m;
-}
-function label(html, cls, pos, parentList) {
-  const el = document.createElement('div'); el.className = cls; el.innerHTML = html;
-  const o = new CSS2DObject(el); o.position.copy(pos); scene.add(o); if (parentList) parentList.push(o); return o;
+const fmtD = s => { const p = s.split('-'); return p.length === 3 ? `${p[2]}.${p[1]}.${p[0]}` : p.length === 2 ? `${p[1]}.${p[0]}` : p[0]; }; const nameAt = (st, Y) => { const list = st.names[LANG] \vert{}\vert{} st.names.az; let n = list[0][1]; for (const [d, nm] of list) if (isOpen(d, Y)) n = nm; return n; }; const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); const pts3 = p => p.map(q => V(q[0], q[1], q[2] ?? 0)); const mkCurve = pts => new THREE.CatmullRomCurve3(pts, false, 'centripetal'); function offsetPts(pts, off) { const nrm = (a, b) => { const t = new THREE.Vector3(b.x - a.x, 0, b.z - a.z).normalize(); return new THREE.Vector3(-t.z, 0, t.x); }; return pts.map((p, i) => { const pr = pts[i - 1], nx = pts[i + 1]; let n; if (pr && nx) { const n1 = nrm(pr, p), n2 = nrm(p, nx); n = n1.clone().add(n2); const l = n.length(); if (l < 1e-6) n = n1; else { n.divideScalar(l); n.multiplyScalar(1 / Math.max(n.dot(n1), 0.5)); } } else n = nx ? nrm(p, nx) : nrm(pr, p); return p.clone().addScaledVector(n, off); }); } function beam(a, b, r, mat) { const len = a.distanceTo(b), g = new THREE.CylinderGeometry(r, r, len, 10); const m = new THREE.Mesh(g, mat); m.position.copy(a).add(b).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); return m; } function label(html, cls, pos, parentList) { const el = document.createElement('div'); el.className = cls; el.innerHTML = html; const o = new CSS2DObject(el); o.position.copy(pos); scene.add(o); if (parentList) parentList.push(o); return o; }  /* ================= СЦЕНА ================= */ const host = document.getElementById('scene'); const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight); renderer.toneMapping = THREE.ACESFilmicToneMapping; host.appendChild(renderer.domElement); const lr = new CSS2DRenderer(); lr.setSize(innerWidth, innerHeight); Object.assign(lr.domElement.style, { position: 'fixed', inset: '0', pointerEvents: 'none' }); host.appendChild(lr.domElement);  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x070c16); scene.fog = new THREE.Fog(0x070c16, 90, 190); const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 500); const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.dampingFactor = .08; controls.maxDistance = 160; controls.minDistance = 3; controls.autoRotateSpeed = .6;  scene.add(new THREE.HemisphereLight(0xbcd2ff, 0x1a1208, 0.9)); const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(30, 60, 25); scene.add(sun); const under = new THREE.PointLight(0x6688ff, 40, 80); under.position.set(0, -12, 0); scene.add(under);  /* Поверхность земли */ const groundG = new THREE.Group(); scene.add(groundG); const gplane = new THREE.Mesh(new THREE.PlaneGeometry(96, 78), new THREE.MeshStandardMaterial({ color: 0x1a2a40, transparent: true, opacity: .34, depthWrite: false, side: THREE.DoubleSide, roughness: 1 })); gplane.rotation.x = -Math.PI / 2; gplane.position.set(-1.5, 0, -6); groundG.add(gplane); const grid = new THREE.GridHelper(96, 48, 0x3a5274, 0x22324a); grid.position.set(-1.5, 0.01, -6); grid.material.transparent = true; grid.material.opacity = .45; groundG.add(grid); const deepG = new THREE.Group(); scene.add(deepG); const slab = new THREE.Mesh(new THREE.PlaneGeometry(96, 78), new THREE.MeshBasicMaterial({ color: 0x0b1423, transparent: true, opacity: .55, depthWrite: false })); slab.rotation.x = -Math.PI / 2; slab.position.set(-1.5, -8, -6); deepG.add(slab);  /* ================= ПОСТРОЕНИЕ МОДЕЛИ ================= */ const segObjs = {}, stObjs = {}, distLbls = [], stLbls = {}, shellMeshes = [], pickables = []; const depotSets = { tc1: { objs: [], from: 1967 }, tc2: { objs: [], from: 2025, build: true }, tc3: { objs: [], from: 2022 } }; const misc = [];  const trackMat = {}, shellMat = {}, stMat = {}; for (const k in LINES) { const c = new THREE.Color(LINES[k].hex); trackMat[k] = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .55, metalness: .3, roughness: .4 }); shellMat[k] = new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: .14, depthWrite: false, roughness: .8, side: THREE.DoubleSide }); stMat[k] = new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: .26, depthWrite: false, emissive: c, emissiveIntensity: .25 }); } const buildTrack = new THREE.MeshStandardMaterial({ color: 0x9aa3b2, transparent: true, opacity: .55 }); const buildShell = new THREE.MeshBasicMaterial({ color: 0xb9c2d0, wireframe: true, transparent: true, opacity: .25 }); const platMat = new THREE.MeshStandardMaterial({ color: 0xdfe5ee, roughness: .6, metalness: .1 }); const edgeMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .35 });  function fmtSegDist(s) { if (s.build) return T('underConstr'); return s.lenNote ? trObj(s.lenNote) : (s.len + (LANG === 'ru' ? ' м' : ' m')); }  for (const s of SEG) { const g = new THREE.Group(); scene.add(g); const P = pts3(s.p), curve = mkCurve(P), L = curve.getLength(); const n = Math.max(12, Math.round(L * 6)); for (const off of [-0.2, 0.2]) { const c = mkCurve(offsetPts(P, off)); g.add(new THREE.Mesh(new THREE.TubeGeometry(c, n, .055, 6, false), s.build ? buildTrack : trackMat[s.line])); } const shell = new THREE.Mesh(new THREE.TubeGeometry(curve, n, .46, 14, false), s.build ? buildShell : shellMat[s.line]); shell.userData.seg = s; g.add(shell); shellMeshes.push(shell); segObjs[s.id] = { g, shell, curve }; if (s.len \vert{}\vert{} s.build) { const mp = curve.getPointAt(.5); const o = label('', 'dst' + (s.steep ? ' warn' : ''), mp.clone().add(new THREE.Vector3(0, .75, 0)), distLbls); o.userData.seg = s; } }  /* Станции */ for (const st of ST) { const g = new THREE.Group(); scene.add(g); const p = V(st.x, st.y, st.d); g.position.copy(p); const a = st.a * Math.PI / 180; g.rotation.y = Math.PI / 2 - a; const mat = st.build ? buildShell : stMat[st.line]; const plat = new THREE.Mesh(new THREE.BoxGeometry(.3, .1, 2.2), st.build ? buildTrack : platMat); plat.position.y = -.05; g.add(plat); const stripe = new THREE.Mesh(new THREE.BoxGeometry(.31, .02, 2.2), trackMat[st.line]); stripe.position.y = .01; g.add(stripe); const hallG = new THREE.BoxGeometry(1.05, .75, 2.7); const hall = new THREE.Mesh(hallG, mat); hall.position.y = .25; g.add(hall); const ed = new THREE.LineSegments(new THREE.EdgesGeometry(hallG), edgeMat); ed.position.y = .25; g.add(ed); hall.userData.st = st.id; plat.userData.st = st.id; pickables.push(hall, plat); if (st.ground) { const roof = new THREE.Mesh(new THREE.BoxGeometry(1.3, .06, 2.9), trackMat[st.line]); roof.position.y = .85; g.add(roof); } else { const depth = -st.d, z0 = 1.35, z1 = z0 + depth * 0.85; const esc1 = beam(new THREE.Vector3(0, .35, z0), new THREE.Vector3(0, depth - .05, z1), .09, new THREE.MeshStandardMaterial({ color: 0x9fb2cc, transparent: true, opacity: .55 })); g.add(esc1); const vest = new THREE.Mesh(new THREE.BoxGeometry(.75, .32, .55), new THREE.MeshStandardMaterial({ color: 0xcfd8e6, roughness: .5 })); vest.position.set(0, depth + .16, z1 + .2); g.add(vest); const lamp = new THREE.Mesh(new THREE.CylinderGeometry(.13, .13, .08, 16), trackMat[st.line]); lamp.position.set(0, depth + .37, z1 + .2); g.add(lamp); vest.userData.st = st.id; pickables.push(vest); } stObjs[st.id] = { g, p }; const lp = new THREE.Vector3(p.x, Math.max(p.y, 0) + 1.1, p.z); const o = label('', 'lbl' + (st.build ? ' bld' : ''), lp); o.element.style.setProperty('--c', LINES[st.line].css); o.element.addEventListener('click', e => { e.stopPropagation(); select(st.id, true); }); stLbls[st.id] = o; }  /* Переходы */ function transfer(a, b, from) { const A = V(SM[a].x, SM[a].y, SM[a].d + .15), B = V(SM[b].x, SM[b].y, SM[b].d + .15); const m = beam(A, B, .12, new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: .5, transparent: true, opacity: .75 })); scene.add(m); misc.push({ obj: m, from }); const o = label('', 'sm', A.clone().add(B).multiplyScalar(.5).add(new THREE.Vector3(0, .6, 0))); misc.push({ obj: o, from, lbl: true, textKey: 'transferLbl' }); } transfer('m28', 'cc', 1993); transfer('memar', 'memar2', 2016);  /* Служебные соединительные ветви */ function service(p, from, col = 0xffd23f, build = false) { const c = mkCurve(pts3(p)); const m = new THREE.Mesh(new THREE.TubeGeometry(c, 40, .045, 6, false), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .4, transparent: true, opacity: build ? .45 : .9 })); scene.add(m); misc.push({ obj: m, from, build }); return c; } service([[463,828,DR],[458,822,DR],[452,818,DG],[449,824,DG]], 1968); const svc2 = service([[230,792,DG],[236,786,-4.2],[244,780,DP],[252,777,DP]], 2016); { const o = label('', 'sm', svc2.getPointAt(.5).add(new THREE.Vector3(-1.4, .5, 0))); misc.push({ obj: o, from: 2016, lbl: true, textKey: 'serviceLbl' }); }  /* Номера линий */ function lineBadge(line, x, y, d, from, build) { const o = label(String(LINES[line].no), 'lnb', V(x, y, Math.max(d, 0) + 1.9)); o.element.style.background = LINES[line].css; misc.push({ obj: o, from, lbl: true, build }); } lineBadge('red', 462, 1010, 0, 1967); lineBadge('red', 798, 1018, 0, 2002); lineBadge('green', 575, 790, 0, 1968); lineBadge('green', 500, 690, 0, 2011); lineBadge('purple', 372, 777, 0, 2021); lineBadge('purple', 40, 1015, 0, 2022);  /* Подпись уклона 62‰ */ { const o = label('', 'sm', V(375, 905, 0.4)); o.element.style.color = '#ffd23f'; misc.push({ obj: o, from: 1985, lbl: true, textKey: 'steepNote' }); }  const dynamicLabels = []; function regLabel(obj, render) { dynamicLabels.push({ obj, render }); } /* Исторический тоннель Низами -> 28 Мая (вместо Джафар Джаббарлы при вилочном движении) */ const nizamiTo28Pts = pts3([[400,885,DG],[425,885,DG],[442,876,DG],[456,858,DR],[463,840,DR]]); const nizamiTo28Curve = mkCurve(nizamiTo28Pts); const histTunnelMat = new THREE.MeshStandardMaterial({ color: 0x00d4ff, emissive: 0x00a8cc, emissiveIntensity: .65, metalness: .35, roughness: .3 }); const histTunnelShellMat = new THREE.MeshStandardMaterial({ color: 0x00d4ff, transparent: true, opacity: .22, depthWrite: false, roughness: .7, side: THREE.DoubleSide }); const nizamiTo28Group = new THREE.Group(); for (const off of [-0.2, 0.2]) { const c = mkCurve(offsetPts(nizamiTo28Pts, off)); nizamiTo28Group.add(new THREE.Mesh(new THREE.TubeGeometry(c, 48, .06, 6, false), histTunnelMat)); } const nizamiTo28Shell = new THREE.Mesh(new THREE.TubeGeometry(nizamiTo28Curve, 48, .46, 14, false), histTunnelShellMat); nizamiTo28Group.add(nizamiTo28Shell); scene.add(nizamiTo28Group); const nizamiTo28Lbl = label('', 'sm', nizamiTo28Curve.getPointAt(.5).add(new THREE.Vector3(0, .85, 0))); nizamiTo28Lbl.element.style.color = '#38e8ff'; nizamiTo28Lbl.element.style.borderColor = 'rgba(0,212,255,.55)'; regLabel(nizamiTo28Lbl, () => { nizamiTo28Lbl.element.textContent = LANG === 'ru' ? 'Тоннель Низами → 28 Мая (до разделения)' : 'Nizami → 28 May tuneli (bölünmədən əvvəl)'; });  /* ================= ДЕПО ================= */ function polyFill(poly, color, opacity, set) { const sh = new THREE.Shape(poly.map(([x, y]) => { const v = V(x, y); return new THREE.Vector2(v.x, -v.z); })); const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.y = .03; scene.add(m); set.push(m); const lp = poly.map(([x, y]) => V(x, y, .06)); lp.push(lp[0].clone()); const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(lp), new THREE.LineBasicMaterial({ color, linewidth: 2 })); scene.add(ln); set.push(ln); } function yard(pathList, set, col = 0xc9d1dc, r = .035, op = 1) { const mat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .25, transparent: op < 1, opacity: op }); for (const p of pathList) { const c = mkCurve(pts3(p)); const m = new THREE.Mesh(new THREE.TubeGeometry(c, 30, r, 5, false), mat); scene.add(m); set.push(m); } } function bldg(x0, y0, x1, y1, h, color, set, op = .22) { const a = V(x0, y0), b = V(x1, y1), w = Math.abs(b.x - a.x), d = Math.abs(b.z - a.z); const g = new THREE.BoxGeometry(w, h, d); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, transparent: true, opacity: op, depthWrite: false })); m.position.set((a.x + b.x) / 2, h / 2, (a.z + b.z) / 2); scene.add(m); set.push(m); const e = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color, transparent: true, opacity: .8 })); e.position.copy(m.position); scene.add(e); set.push(e); return m; } function portal(x, y, set, col = 0x8fa3bf) { const t = new THREE.Mesh(new THREE.TorusGeometry(.55, .1, 8, 18, Math.PI), new THREE.MeshStandardMaterial({ color: col })); const p = V(x, y, 0); t.position.copy(p); scene.add(t); set.push(t); return t; } function railLink(p, textKey, set, lp) { const c = mkCurve(pts3(p)); const geo = new THREE.BufferGeometry().setFromPoints(c.getPoints(60)); const ln = new THREE.Line(geo, new THREE.LineDashedMaterial({ color: 0x4fb3ff, dashSize: .5, gapSize: .3 })); ln.computeLineDistances(); scene.add(ln); set.push(ln); const end = c.getPointAt(1), tan = c.getTangentAt(1); const cone = new THREE.Mesh(new THREE.ConeGeometry(.3, .8, 12), new THREE.MeshBasicMaterial({ color: 0x4fb3ff })); cone.position.copy(end); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tan); scene.add(cone); set.push(cone); const o = label('', 'sm b', lp \vert{}\vert{} end.clone().add(new THREE.Vector3(0, .8, 0))); set.push(o); regLabel(o, () => { o.element.textContent = T(textKey); }); }  /* ТЧ-1 им. Н. Нариманова */ { const S1 = depotSets.tc1.objs; polyFill([[478,456],[634,456],[634,724],[612,724],[478,580]], 0xd8262a, .08, S1); const nums = [2,3,6,9,12,13,17,18,22,23,27,28,32]; const yardP = nums.map((n, i) => { const x = 492 + i * 10.6; return [[634,680,.05],[628,640,.05],[x + (628 - x) * .35, 560,.05],[x,510,.05],[x,464,.05]]; }); yard(yardP, S1); nums.forEach((n, i) => S1.push(label(String(n), 'num', V(492 + i * 10.6, 468, 1.25)))); bldg(486, 462, 630, 506, 1.1, 0xe6eef8, S1); const moto = bldg(583, 556, 600, 600, .7, 0x5aa0ff, S1, .35); const oMoto = label('', 'sm', moto.position.clone().add(new THREE.Vector3(0, 1, 0))); S1.push(oMoto); regLabel(oMoto, () => { oMoto.element.textContent = T('motoDepot'); }); const tt = new THREE.Mesh(new THREE.CylinderGeometry(.75, .75, .12, 28), new THREE.MeshStandardMaterial({ color: 0xc0392b })); tt.position.copy(V(611, 563, .08)); scene.add(tt); S1.push(tt); const oTt = label('', 'sm', V(611, 563, 1)); S1.push(oTt); regLabel(oTt, () => { oTt.element.textContent = T('turntable'); }); for (const [x, y] of [[520,588],[548,570]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(2.2, .35, 1.1), new THREE.MeshStandardMaterial({ color: 0x3f7cff, transparent: true, opacity: .6 })); b.position.copy(V(x, y, .18)); b.rotation.y = .6; scene.add(b); S1.push(b); } const oFac = label('', 'sm', V(532, 585, .9)); S1.push(oFac); regLabel(oFac, () => { oFac.element.textContent = T('depotFac'); }); yard([[[598,640,.05],[560,620,.05],[520,600,.05]],[[612,700,.05],[575,660,.05],[530,630,.05]]], S1, 0xe8d24a, .03); const oUn = label('', 'sm', V(540, 640, .8)); S1.push(oUn); regLabel(oUn, () => { oUn.element.textContent = T('unelecTrack'); }); portal(635, 714, S1); railLink([[628,520,.05],[640,470,.05],[620,428,.05],[596,424,.05]], 'toKeshla', S1); const oDep1 = label('', 'dep', V(556, 450, 2.2)); S1.push(oDep1); regLabel(oDep1, () => { oDep1.element.innerHTML = `${esc(T('tc1Title'))}<small>${esc(T('tc1Sub'))}</small>`; }); } /* ТЧ-2 «Дарнагюль» — строится */ { const S2 = depotSets.tc2.objs; polyFill([[305,392],[445,392],[445,455],[425,482],[425,665],[345,665],[345,482],[305,455]], 0x9aa3b2, .07, S2); const yp = []; for (let i = 0; i < 10; i++) { const x = 322 + i * 12.5; yp.push([[390,688,-.3],[390,662,.05],[390,600,.05],[x + (390 - x) * .5, 480,.05],[x,440,.05],[x,398,.05]]); } yard(yp, S2, 0xb7e07a, .03, .7); bldg(316, 396, 438, 438, 1.1, 0xaab3c2, S2, .14); bldg(358, 495, 372, 530, .6, 0xaab3c2, S2, .2); const oMoto2 = label('', 'sm', V(365, 512, 1)); S2.push(oMoto2); regLabel(oMoto2, () => { oMoto2.element.textContent = T('motoShort'); }); portal(390, 664, S2, 0x9aa3b2); const oDep2 = label('', 'dep g', V(375, 385, 2.2)); S2.push(oDep2); regLabel(oDep2, () => { oDep2.element.innerHTML = `${esc(T('tc2Title'))}<small>${esc(T('tc2Sub'))}</small>`; }); } /* ТЧ-3 «Ходжасан» */ { const S3 = depotSets.tc3.objs; polyFill([[75,843],[138,843],[138,1042],[5,1042],[5,1012],[75,945]], 0x9b3fb5, .09, S3); const yp = []; for (let i = 0; i < 5; i++) { const x = 104 + i * 6.5; yp.push([[92,850,-1.2],[97,872,.05],[x,905,.05],[x,1032,.05]]); } yard(yp, S3); bldg(112, 905, 132, 960, .9, 0xe6eef8, S3, .2); const oMoto3 = label('', 'sm', V(122, 932, 1.3)); S3.push(oMoto3); regLabel(oMoto3, () => { oMoto3.element.textContent = T('motoDepot'); }); const loop = new THREE.Mesh(new THREE.TorusGeometry(1.6, .04, 6, 48), new THREE.MeshStandardMaterial({ color: 0xe8d24a, emissive: 0xe8d24a, emissiveIntensity: .3 })); loop.rotation.x = Math.PI / 2; loop.scale.set(1, 1.6, 1); loop.position.copy(V(88, 1000, .06)); scene.add(loop); S3.push(loop); const oLoop = label('', 'sm', V(86, 1000, .9)); S3.push(oLoop); regLabel(oLoop, () => { oLoop.element.textContent = T('turnLoop'); }); portal(96, 872, S3); railLink([[134,995,.05],[150,982,.05],[168,972,.05]], 'toBalajari', S3, V(185, 968, .9)); const oDep3 = label('', 'dep p', V(70, 1055, 2.2)); S3.push(oDep3); regLabel(oDep3, () => { oDep3.element.innerHTML = `${esc(T('tc3Title'))}<small>${esc(T('tc3Sub'))}</small>`; }); }  /* ================= ПОЕЗДА ================= */ let splitMode = 'after'; function getRoutesForMode() { if (splitMode === 'before') { return [ { line: 'red', segs: ['R1','R2','R3','R4','R5','R6','R7','R8','R9','R10','R11'] }, { line: 'red', segs: ['RB'], n: 1 }, { line: 'green', segs: ['R1','R2','G1'], n: 2 }, { line: 'green', segs: ['G9r','G8r','G7r','G6r','G5r','G4r','G3r','G2r'] }, { line: 'purple', segs: ['P1','P2','P3'] }, ]; } return [ { line: 'red', segs: ['R1','R2','R3','R4','R5','R6','R7','R8','R9','R10','R11'] }, { line: 'red', segs: ['RB'], n: 1 }, { line: 'green', segs: ['G9r','G8r','G7r','G6r','G5r','G4r','G3r','G2r','G1'] }, { line: 'purple', segs: ['P1','P2','P3'] }, ]; } const trainsG = new THREE.Group(); scene.add(trainsG); let trains = []; const CAR = .34, GAP = .05, NCAR = 5; const carGeo = new THREE.BoxGeometry(.2, .17, CAR), stripeGeo = new THREE.BoxGeometry(.205, .04, CAR); const bodyMat = new THREE.MeshStandardMaterial({ color: 0xe9eef5, metalness: .4, roughness: .35 }); const headMat = new THREE.MeshBasicMaterial({ color: 0xfff3b0 }); function buildTrains(Y) { trains.forEach(t => trainsG.remove(t.g)); trains = []; for (const r of getRoutesForMode()) { let P = []; const stIds = new Set(); for (const k of r.segs) { const rev = k.endsWith('r'), s = SEG.find(q => q.id === (rev ? k.slice(0, -1) : k)); if (!isOpen(s.open, Y)) continue; stIds.add(s.a); stIds.add(s.b); let p = pts3(s.p); if (rev) p = p.reverse(); if (P.length && P[P.length - 1].distanceTo(p[0]) < .01) p.shift(); P = P.concat(p); } if (P.length < 2) continue; const cA = mkCurve(offsetPts(P, .2)), cB = mkCurve(offsetPts(P, -.2)), cc = mkCurve(P), L = cc.getLength(); const samp = cc.getSpacedPoints(800); const stops = [...stIds].filter(id => isOpen(SM[id].open, Y) && !SM[id].build).map(id => { const sp = stObjs[id].p; let bi = 0, bd = 1e9; samp.forEach((q, i) => { const d = q.distanceTo(sp); if (d < bd) { bd = d; bi = i; } }); return bi / 800; }).sort((a, b) => a - b); const n = r.n \vert{}\vert{} Math.max(1, Math.round(L / 14)); for (let i = 0; i < n * 2; i++) { const g = new THREE.Group(); trainsG.add(g); const cars = []; const sm = trackMat[r.line]; for (let k = 0; k < NCAR; k++) { const c = new THREE.Group(); c.add(new THREE.Mesh(carGeo, bodyMat)); const s1 = new THREE.Mesh(stripeGeo, sm); s1.position.y = -.02; c.add(s1); if (k === 0) { const h = new THREE.Mesh(new THREE.BoxGeometry(.14, .05, .02), headMat); h.position.set(0, .02, CAR / 2 + .01); c.add(h); } g.add(c); cars.push(c); } const dir = i \% 2 ? -1 : 1; trains.push({ g, cars, cA, cB, L, stops, dir, u: ((i >> 1) + (dir < 0 ? .5 : 0)) / n \% 1, dwell: 0, last: -1 }); } } } const _t = new THREE.Vector3(); function updTrains(dt) { for (const t of trains) { if (t.dwell > 0) t.dwell -= dt; else { const old = t.u; t.u += t.dir * 2.4 * dt / t.L; for (const s of t.stops) { if (s !== t.last && ((t.dir > 0 && old < s && t.u >= s) \vert{}\vert{} (t.dir < 0 && old > s && t.u <= s))) { t.u = s; t.dwell = .9; t.last = s; break; } } if (t.u >= 1) { t.u = 1; t.dir = -1; t.dwell = 1.6; t.last = 1; } if (t.u <= 0) { t.u = 0; t.dir = 1; t.dwell = 1.6; t.last = 0; } } const c = t.dir > 0 ? t.cA : t.cB; t.cars.forEach((car, k) => { const uk = THREE.MathUtils.clamp(t.u - t.dir * k * (CAR + GAP) / t.L, 0, 1); c.getPointAt(uk, car.position); c.getTangentAt(uk, _t); if (t.dir < 0) _t.negate(); car.lookAt(_t.add(car.position)); car.position.y += .1; }); } }  /* ================= СОСТОЯНИЕ И ИНТЕРФЕЙС ================= */ let YEAR = ACTIVE_YEARS[ACTIVE_YEARS.length - 1], selId = null; const $ = id => document.getElementById(id); const opt = () => ({ ground: $('tGround').checked, tunnel: $('tTunnel').checked, trains: $('tTrains').checked, dist: $('tDist').checked, labels: $('tLabels').checked, depot: $('tDepot').checked, build: $('tBuild').checked }); const buildOn = Y => Y >= 2025;  function initTimelineSlider() { const sl = $('year'); sl.min = 0; sl.max = ACTIVE_YEARS.length - 1; sl.step = 1; const stepCount = Math.min(8, ACTIVE_YEARS.length); const tickYears = []; for (let i = 0; i < stepCount; i++) { const idx = Math.round(i * (ACTIVE_YEARS.length - 1) / (stepCount - 1)); tickYears.push(ACTIVE_YEARS[idx]); } $('tlTicks').innerHTML = tickYears.map(y => `<span>${y}</span>`).join('');
 }
 
-/* ================= СЦЕНА ================= */
-const host = document.getElementById('scene');
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-host.appendChild(renderer.domElement);
-const lr = new CSS2DRenderer(); lr.setSize(innerWidth, innerHeight);
-Object.assign(lr.domElement.style, { position: 'fixed', inset: '0', pointerEvents: 'none' });
-host.appendChild(lr.domElement);
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x070c16);
-scene.fog = new THREE.Fog(0x070c16, 90, 190);
-const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 500);
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true; controls.dampingFactor = .08; controls.maxDistance = 160; controls.minDistance = 3;
-controls.autoRotateSpeed = .6;
-
-scene.add(new THREE.HemisphereLight(0xbcd2ff, 0x1a1208, 0.9));
-const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(30, 60, 25); scene.add(sun);
-const under = new THREE.PointLight(0x6688ff, 40, 80); under.position.set(0, -12, 0); scene.add(under);
-
-/* Поверхность земли */
-const groundG = new THREE.Group(); scene.add(groundG);
-const gplane = new THREE.Mesh(new THREE.PlaneGeometry(96, 78), new THREE.MeshStandardMaterial({ color: 0x1a2a40, transparent: true, opacity: .34, depthWrite: false, side: THREE.DoubleSide, roughness: 1 }));
-gplane.rotation.x = -Math.PI / 2; gplane.position.set(-1.5, 0, -6); groundG.add(gplane);
-const grid = new THREE.GridHelper(96, 48, 0x3a5274, 0x22324a); grid.position.set(-1.5, 0.01, -6);
-grid.material.transparent = true; grid.material.opacity = .45; groundG.add(grid);
-const deepG = new THREE.Group(); scene.add(deepG);
-const slab = new THREE.Mesh(new THREE.PlaneGeometry(96, 78), new THREE.MeshBasicMaterial({ color: 0x0b1423, transparent: true, opacity: .55, depthWrite: false }));
-slab.rotation.x = -Math.PI / 2; slab.position.set(-1.5, -8, -6); deepG.add(slab);
-
-/* ================= ПОСТРОЕНИЕ МОДЕЛИ ================= */
-const segObjs = {}, stObjs = {}, distLbls = [], stLbls = {}, shellMeshes = [], pickables = [];
-const depotSets = { tc1: { objs: [], from: 1967 }, tc2: { objs: [], from: 2025, build: true }, tc3: { objs: [], from: 2022 } };
-const misc = [];
-
-const trackMat = {}, shellMat = {}, stMat = {};
-for (const k in LINES) {
-  const c = new THREE.Color(LINES[k].hex);
-  trackMat[k] = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .55, metalness: .3, roughness: .4 });
-  shellMat[k] = new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: .14, depthWrite: false, roughness: .8, side: THREE.DoubleSide });
-  stMat[k] = new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: .26, depthWrite: false, emissive: c, emissiveIntensity: .25 });
+function syncSliderToYear() {
+  let idx = ACTIVE_YEARS.findIndex(y => y >= YEAR);
+  if (idx === -1) idx = ACTIVE_YEARS.length - 1;
+  $('year').value = idx;
 }
-const buildTrack = new THREE.MeshStandardMaterial({ color: 0x9aa3b2, transparent: true, opacity: .55 });
-const buildShell = new THREE.MeshBasicMaterial({ color: 0xb9c2d0, wireframe: true, transparent: true, opacity: .25 });
-const platMat = new THREE.MeshStandardMaterial({ color: 0xdfe5ee, roughness: .6, metalness: .1 });
-const edgeMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .35 });
-
-function fmtSegDist(s) {
-  if (s.build) return T('underConstr');
-  return s.lenNote ? trObj(s.lenNote) : (s.len + (LANG === 'ru' ? ' м' : ' m'));
-}
-
-for (const s of SEG) {
-  const g = new THREE.Group(); scene.add(g);
-  const P = pts3(s.p), curve = mkCurve(P), L = curve.getLength();
-  const n = Math.max(12, Math.round(L * 6));
-  for (const off of [-0.2, 0.2]) {
-    const c = mkCurve(offsetPts(P, off));
-    g.add(new THREE.Mesh(new THREE.TubeGeometry(c, n, .055, 6, false), s.build ? buildTrack : trackMat[s.line]));
-  }
-  const shell = new THREE.Mesh(new THREE.TubeGeometry(curve, n, .46, 14, false), s.build ? buildShell : shellMat[s.line]);
-  shell.userData.seg = s; g.add(shell); shellMeshes.push(shell);
-  segObjs[s.id] = { g, shell, curve };
-  if (s.len || s.build) {
-    const mp = curve.getPointAt(.5);
-    const o = label('', 'dst' + (s.steep ? ' warn' : ''), mp.clone().add(new THREE.Vector3(0, .75, 0)), distLbls);
-    o.userData.seg = s;
-  }
-}
-
-/* Станции */
-for (const st of ST) {
-  const g = new THREE.Group(); scene.add(g);
-  const p = V(st.x, st.y, st.d); g.position.copy(p);
-  const a = st.a * Math.PI / 180; g.rotation.y = Math.PI / 2 - a;
-  const mat = st.build ? buildShell : stMat[st.line];
-  const plat = new THREE.Mesh(new THREE.BoxGeometry(.3, .1, 2.2), st.build ? buildTrack : platMat); plat.position.y = -.05; g.add(plat);
-  const stripe = new THREE.Mesh(new THREE.BoxGeometry(.31, .02, 2.2), trackMat[st.line]); stripe.position.y = .01; g.add(stripe);
-  const hallG = new THREE.BoxGeometry(1.05, .75, 2.7);
-  const hall = new THREE.Mesh(hallG, mat); hall.position.y = .25; g.add(hall);
-  const ed = new THREE.LineSegments(new THREE.EdgesGeometry(hallG), edgeMat); ed.position.y = .25; g.add(ed);
-  hall.userData.st = st.id; plat.userData.st = st.id; pickables.push(hall, plat);
-  if (st.ground) {
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.3, .06, 2.9), trackMat[st.line]); roof.position.y = .85; g.add(roof);
-  } else {
-    const depth = -st.d, z0 = 1.35, z1 = z0 + depth * 0.85;
-    const esc1 = beam(new THREE.Vector3(0, .35, z0), new THREE.Vector3(0, depth - .05, z1), .09, new THREE.MeshStandardMaterial({ color: 0x9fb2cc, transparent: true, opacity: .55 }));
-    g.add(esc1);
-    const vest = new THREE.Mesh(new THREE.BoxGeometry(.75, .32, .55), new THREE.MeshStandardMaterial({ color: 0xcfd8e6, roughness: .5 }));
-    vest.position.set(0, depth + .16, z1 + .2); g.add(vest);
-    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(.13, .13, .08, 16), trackMat[st.line]); lamp.position.set(0, depth + .37, z1 + .2); g.add(lamp);
-    vest.userData.st = st.id; pickables.push(vest);
-  }
-  stObjs[st.id] = { g, p };
-  const lp = new THREE.Vector3(p.x, Math.max(p.y, 0) + 1.1, p.z);
-  const o = label('', 'lbl' + (st.build ? ' bld' : ''), lp);
-  o.element.style.setProperty('--c', LINES[st.line].css);
-  o.element.addEventListener('click', e => { e.stopPropagation(); select(st.id, true); });
-  stLbls[st.id] = o;
-}
-
-/* Переходы */
-function transfer(a, b, from) {
-  const A = V(SM[a].x, SM[a].y, SM[a].d + .15), B = V(SM[b].x, SM[b].y, SM[b].d + .15);
-  const m = beam(A, B, .12, new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: .5, transparent: true, opacity: .75 }));
-  scene.add(m); misc.push({ obj: m, from });
-  const o = label('', 'sm', A.clone().add(B).multiplyScalar(.5).add(new THREE.Vector3(0, .6, 0)));
-  misc.push({ obj: o, from, lbl: true, textKey: 'transferLbl' });
-}
-transfer('m28', 'cc', 1993);
-transfer('memar', 'memar2', 2016);
-
-/* Служебные соединительные ветви */
-function service(p, from, col = 0xffd23f, build = false) {
-  const c = mkCurve(pts3(p));
-  const m = new THREE.Mesh(new THREE.TubeGeometry(c, 40, .045, 6, false), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .4, transparent: true, opacity: build ? .45 : .9 }));
-  scene.add(m); misc.push({ obj: m, from, build });
-  return c;
-}
-service([[463,828,DR],[458,822,DR],[452,818,DG],[449,824,DG]], 1968);
-const svc2 = service([[230,792,DG],[236,786,-4.2],[244,780,DP],[252,777,DP]], 2016);
-{ const o = label('', 'sm', svc2.getPointAt(.5).add(new THREE.Vector3(-1.4, .5, 0))); misc.push({ obj: o, from: 2016, lbl: true, textKey: 'serviceLbl' }); }
-
-/* Номера линий */
-function lineBadge(line, x, y, d, from, build) {
-  const o = label(String(LINES[line].no), 'lnb', V(x, y, Math.max(d, 0) + 1.9));
-  o.element.style.background = LINES[line].css; misc.push({ obj: o, from, lbl: true, build });
-}
-lineBadge('red', 462, 1010, 0, 1967); lineBadge('red', 798, 1018, 0, 2002);
-lineBadge('green', 575, 790, 0, 1968); lineBadge('green', 500, 690, 0, 2011);
-lineBadge('purple', 372, 777, 0, 2021); lineBadge('purple', 40, 1015, 0, 2022);
-
-/* Подпись уклона 62‰ */
-{ const o = label('', 'sm', V(375, 905, 0.4)); o.element.style.color = '#ffd23f'; misc.push({ obj: o, from: 1985, lbl: true, textKey: 'steepNote' }); }
-
-const dynamicLabels = [];
-function regLabel(obj, render) { dynamicLabels.push({ obj, render }); }
-/* Исторический тоннель Низами -> 28 Мая (вместо Джафар Джаббарлы при вилочном движении) */
-const nizamiTo28Pts = pts3([[400,885,DG],[425,885,DG],[442,876,DG],[456,858,DR],[463,840,DR]]);
-const nizamiTo28Curve = mkCurve(nizamiTo28Pts);
-const histTunnelMat = new THREE.MeshStandardMaterial({ color: 0x00d4ff, emissive: 0x00a8cc, emissiveIntensity: .65, metalness: .35, roughness: .3 });
-const histTunnelShellMat = new THREE.MeshStandardMaterial({ color: 0x00d4ff, transparent: true, opacity: .22, depthWrite: false, roughness: .7, side: THREE.DoubleSide });
-const nizamiTo28Group = new THREE.Group();
-for (const off of [-0.2, 0.2]) {
-  const c = mkCurve(offsetPts(nizamiTo28Pts, off));
-  nizamiTo28Group.add(new THREE.Mesh(new THREE.TubeGeometry(c, 48, .06, 6, false), histTunnelMat));
-}
-const nizamiTo28Shell = new THREE.Mesh(new THREE.TubeGeometry(nizamiTo28Curve, 48, .46, 14, false), histTunnelShellMat);
-nizamiTo28Group.add(nizamiTo28Shell);
-scene.add(nizamiTo28Group);
-const nizamiTo28Lbl = label('', 'sm', nizamiTo28Curve.getPointAt(.5).add(new THREE.Vector3(0, .85, 0)));
-nizamiTo28Lbl.element.style.color = '#38e8ff';
-nizamiTo28Lbl.element.style.borderColor = 'rgba(0,212,255,.55)';
-regLabel(nizamiTo28Lbl, () => {
-  nizamiTo28Lbl.element.textContent = LANG === 'ru'
-    ? 'Тоннель Низами → 28 Мая (до разделения)'
-    : 'Nizami → 28 May tuneli (bölünmədən əvvəl)';
-});
-
-/* ================= ДЕПО ================= */
-
-function polyFill(poly, color, opacity, set) {
-  const sh = new THREE.Shape(poly.map(([x, y]) => { const v = V(x, y); return new THREE.Vector2(v.x, -v.z); }));
-  const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide }));
-  m.rotation.x = -Math.PI / 2; m.position.y = .03; scene.add(m); set.push(m);
-  const lp = poly.map(([x, y]) => V(x, y, .06)); lp.push(lp[0].clone());
-  const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(lp), new THREE.LineBasicMaterial({ color, linewidth: 2 }));
-  scene.add(ln); set.push(ln);
-}
-function yard(pathList, set, col = 0xc9d1dc, r = .035, op = 1) {
-  const mat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .25, transparent: op < 1, opacity: op });
-  for (const p of pathList) { const c = mkCurve(pts3(p)); const m = new THREE.Mesh(new THREE.TubeGeometry(c, 30, r, 5, false), mat); scene.add(m); set.push(m); }
-}
-function bldg(x0, y0, x1, y1, h, color, set, op = .22) {
-  const a = V(x0, y0), b = V(x1, y1), w = Math.abs(b.x - a.x), d = Math.abs(b.z - a.z);
-  const g = new THREE.BoxGeometry(w, h, d);
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, transparent: true, opacity: op, depthWrite: false }));
-  m.position.set((a.x + b.x) / 2, h / 2, (a.z + b.z) / 2); scene.add(m); set.push(m);
-  const e = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color, transparent: true, opacity: .8 })); e.position.copy(m.position); scene.add(e); set.push(e);
-  return m;
-}
-function portal(x, y, set, col = 0x8fa3bf) {
-  const t = new THREE.Mesh(new THREE.TorusGeometry(.55, .1, 8, 18, Math.PI), new THREE.MeshStandardMaterial({ color: col }));
-  const p = V(x, y, 0); t.position.copy(p); scene.add(t); set.push(t);
-  return t;
-}
-function railLink(p, textKey, set, lp) {
-  const c = mkCurve(pts3(p));
-  const geo = new THREE.BufferGeometry().setFromPoints(c.getPoints(60));
-  const ln = new THREE.Line(geo, new THREE.LineDashedMaterial({ color: 0x4fb3ff, dashSize: .5, gapSize: .3 })); ln.computeLineDistances();
-  scene.add(ln); set.push(ln);
-  const end = c.getPointAt(1), tan = c.getTangentAt(1);
-  const cone = new THREE.Mesh(new THREE.ConeGeometry(.3, .8, 12), new THREE.MeshBasicMaterial({ color: 0x4fb3ff }));
-  cone.position.copy(end); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tan); scene.add(cone); set.push(cone);
-  const o = label('', 'sm b', lp || end.clone().add(new THREE.Vector3(0, .8, 0)));
-  set.push(o);
-  regLabel(o, () => { o.element.textContent = T(textKey); });
-}
-
-/* ТЧ-1 им. Н. Нариманова */
-{
-  const S1 = depotSets.tc1.objs;
-  polyFill([[478,456],[634,456],[634,724],[612,724],[478,580]], 0xd8262a, .08, S1);
-  const nums = [2,3,6,9,12,13,17,18,22,23,27,28,32];
-  const yardP = nums.map((n, i) => { const x = 492 + i * 10.6; return [[634,680,.05],[628,640,.05],[x + (628 - x) * .35, 560,.05],[x,510,.05],[x,464,.05]]; });
-  yard(yardP, S1);
-  nums.forEach((n, i) => S1.push(label(String(n), 'num', V(492 + i * 10.6, 468, 1.25))));
-  bldg(486, 462, 630, 506, 1.1, 0xe6eef8, S1);
-  const moto = bldg(583, 556, 600, 600, .7, 0x5aa0ff, S1, .35);
-  const oMoto = label('', 'sm', moto.position.clone().add(new THREE.Vector3(0, 1, 0))); S1.push(oMoto); regLabel(oMoto, () => { oMoto.element.textContent = T('motoDepot'); });
-  const tt = new THREE.Mesh(new THREE.CylinderGeometry(.75, .75, .12, 28), new THREE.MeshStandardMaterial({ color: 0xc0392b }));
-  tt.position.copy(V(611, 563, .08)); scene.add(tt); S1.push(tt);
-  const oTt = label('', 'sm', V(611, 563, 1)); S1.push(oTt); regLabel(oTt, () => { oTt.element.textContent = T('turntable'); });
-  for (const [x, y] of [[520,588],[548,570]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(2.2, .35, 1.1), new THREE.MeshStandardMaterial({ color: 0x3f7cff, transparent: true, opacity: .6 })); b.position.copy(V(x, y, .18)); b.rotation.y = .6; scene.add(b); S1.push(b); }
-  const oFac = label('', 'sm', V(532, 585, .9)); S1.push(oFac); regLabel(oFac, () => { oFac.element.textContent = T('depotFac'); });
-  yard([[[598,640,.05],[560,620,.05],[520,600,.05]],[[612,700,.05],[575,660,.05],[530,630,.05]]], S1, 0xe8d24a, .03);
-  const oUn = label('', 'sm', V(540, 640, .8)); S1.push(oUn); regLabel(oUn, () => { oUn.element.textContent = T('unelecTrack'); });
-  portal(635, 714, S1);
-  railLink([[628,520,.05],[640,470,.05],[620,428,.05],[596,424,.05]], 'toKeshla', S1);
-  const oDep1 = label('', 'dep', V(556, 450, 2.2)); S1.push(oDep1);
-  regLabel(oDep1, () => { oDep1.element.innerHTML = `${esc(T('tc1Title'))}<small>${esc(T('tc1Sub'))}</small>`; });
-}
-/* ТЧ-2 «Дарнагюль» — строится */
-{
-  const S2 = depotSets.tc2.objs;
-  polyFill([[305,392],[445,392],[445,455],[425,482],[425,665],[345,665],[345,482],[305,455]], 0x9aa3b2, .07, S2);
-  const yp = []; for (let i = 0; i < 10; i++) { const x = 322 + i * 12.5; yp.push([[390,688,-.3],[390,662,.05],[390,600,.05],[x + (390 - x) * .5, 480,.05],[x,440,.05],[x,398,.05]]); }
-  yard(yp, S2, 0xb7e07a, .03, .7);
-  bldg(316, 396, 438, 438, 1.1, 0xaab3c2, S2, .14);
-  bldg(358, 495, 372, 530, .6, 0xaab3c2, S2, .2);
-  const oMoto2 = label('', 'sm', V(365, 512, 1)); S2.push(oMoto2); regLabel(oMoto2, () => { oMoto2.element.textContent = T('motoShort'); });
-  portal(390, 664, S2, 0x9aa3b2);
-  const oDep2 = label('', 'dep g', V(375, 385, 2.2)); S2.push(oDep2);
-  regLabel(oDep2, () => { oDep2.element.innerHTML = `${esc(T('tc2Title'))}<small>${esc(T('tc2Sub'))}</small>`; });
-}
-/* ТЧ-3 «Ходжасан» */
-{
-  const S3 = depotSets.tc3.objs;
-  polyFill([[75,843],[138,843],[138,1042],[5,1042],[5,1012],[75,945]], 0x9b3fb5, .09, S3);
-  const yp = []; for (let i = 0; i < 5; i++) { const x = 104 + i * 6.5; yp.push([[92,850,-1.2],[97,872,.05],[x,905,.05],[x,1032,.05]]); }
-  yard(yp, S3);
-  bldg(112, 905, 132, 960, .9, 0xe6eef8, S3, .2);
-  const oMoto3 = label('', 'sm', V(122, 932, 1.3)); S3.push(oMoto3); regLabel(oMoto3, () => { oMoto3.element.textContent = T('motoDepot'); });
-  const loop = new THREE.Mesh(new THREE.TorusGeometry(1.6, .04, 6, 48), new THREE.MeshStandardMaterial({ color: 0xe8d24a, emissive: 0xe8d24a, emissiveIntensity: .3 }));
-  loop.rotation.x = Math.PI / 2; loop.scale.set(1, 1.6, 1); loop.position.copy(V(88, 1000, .06)); scene.add(loop); S3.push(loop);
-  const oLoop = label('', 'sm', V(86, 1000, .9)); S3.push(oLoop); regLabel(oLoop, () => { oLoop.element.textContent = T('turnLoop'); });
-  portal(96, 872, S3);
-  railLink([[134,995,.05],[150,982,.05],[168,972,.05]], 'toBalajari', S3, V(185, 968, .9));
-  const oDep3 = label('', 'dep p', V(70, 1055, 2.2)); S3.push(oDep3);
-  regLabel(oDep3, () => { oDep3.element.innerHTML = `${esc(T('tc3Title'))}<small>${esc(T('tc3Sub'))}</small>`; });
-}
-
-/* ================= ПОЕЗДА ================= */
-let splitMode = 'after';
-function getRoutesForMode() {
-  if (splitMode === 'before') {
-    return [
-      { line: 'red', segs: ['R1','R2','R3','R4','R5','R6','R7','R8','R9','R10','R11'] },
-      { line: 'red', segs: ['RB'], n: 1 },
-      { line: 'green', segs: ['R1','R2','G1'], n: 2 },
-      { line: 'green', segs: ['G9r','G8r','G7r','G6r','G5r','G4r','G3r','G2r'] },
-      { line: 'purple', segs: ['P1','P2','P3'] },
-    ];
-  }
-  return [
-    { line: 'red', segs: ['R1','R2','R3','R4','R5','R6','R7','R8','R9','R10','R11'] },
-    { line: 'red', segs: ['RB'], n: 1 },
-    { line: 'green', segs: ['G9r','G8r','G7r','G6r','G5r','G4r','G3r','G2r','G1'] },
-    { line: 'purple', segs: ['P1','P2','P3'] },
-  ];
-}
-const trainsG = new THREE.Group(); scene.add(trainsG);
-let trains = [];
-const CAR = .34, GAP = .05, NCAR = 5;
-const carGeo = new THREE.BoxGeometry(.2, .17, CAR), stripeGeo = new THREE.BoxGeometry(.205, .04, CAR);
-const bodyMat = new THREE.MeshStandardMaterial({ color: 0xe9eef5, metalness: .4, roughness: .35 });
-const headMat = new THREE.MeshBasicMaterial({ color: 0xfff3b0 });
-function buildTrains(Y) {
-  trains.forEach(t => trainsG.remove(t.g)); trains = [];
-  for (const r of getRoutesForMode()) {
-    let P = [];
-    const stIds = new Set();
-    for (const k of r.segs) {
-      const rev = k.endsWith('r'), s = SEG.find(q => q.id === (rev ? k.slice(0, -1) : k));
-      if (!isOpen(s.open, Y)) continue;
-      stIds.add(s.a); stIds.add(s.b);
-      let p = pts3(s.p); if (rev) p = p.reverse();
-      if (P.length && P[P.length - 1].distanceTo(p[0]) < .01) p.shift();
-      P = P.concat(p);
-    }
-    if (P.length < 2) continue;
-    const cA = mkCurve(offsetPts(P, .2)), cB = mkCurve(offsetPts(P, -.2)), cc = mkCurve(P), L = cc.getLength();
-    const samp = cc.getSpacedPoints(800);
-    const stops = [...stIds].filter(id => isOpen(SM[id].open, Y) && !SM[id].build).map(id => {
-      const sp = stObjs[id].p; let bi = 0, bd = 1e9; samp.forEach((q, i) => { const d = q.distanceTo(sp); if (d < bd) { bd = d; bi = i; } }); return bi / 800;
-    }).sort((a, b) => a - b);
-    const n = r.n || Math.max(1, Math.round(L / 14));
-    for (let i = 0; i < n * 2; i++) {
-      const g = new THREE.Group(); trainsG.add(g);
-      const cars = [];
-      const sm = trackMat[r.line];
-      for (let k = 0; k < NCAR; k++) {
-        const c = new THREE.Group(); c.add(new THREE.Mesh(carGeo, bodyMat));
-        const s1 = new THREE.Mesh(stripeGeo, sm); s1.position.y = -.02; c.add(s1);
-        if (k === 0) { const h = new THREE.Mesh(new THREE.BoxGeometry(.14, .05, .02), headMat); h.position.set(0, .02, CAR / 2 + .01); c.add(h); }
-        g.add(c); cars.push(c);
-      }
-      const dir = i % 2 ? -1 : 1;
-      trains.push({ g, cars, cA, cB, L, stops, dir, u: ((i >> 1) + (dir < 0 ? .5 : 0)) / n % 1, dwell: 0, last: -1 });
-    }
-  }
-}
-const _t = new THREE.Vector3();
-function updTrains(dt) {
-  for (const t of trains) {
-    if (t.dwell > 0) t.dwell -= dt;
-    else {
-      const old = t.u; t.u += t.dir * 2.4 * dt / t.L;
-      for (const s of t.stops) {
-        if (s !== t.last && ((t.dir > 0 && old < s && t.u >= s) || (t.dir < 0 && old > s && t.u <= s))) { t.u = s; t.dwell = .9; t.last = s; break; }
-      }
-      if (t.u >= 1) { t.u = 1; t.dir = -1; t.dwell = 1.6; t.last = 1; }
-      if (t.u <= 0) { t.u = 0; t.dir = 1; t.dwell = 1.6; t.last = 0; }
-    }
-    const c = t.dir > 0 ? t.cA : t.cB;
-    t.cars.forEach((car, k) => {
-      const uk = THREE.MathUtils.clamp(t.u - t.dir * k * (CAR + GAP) / t.L, 0, 1);
-      c.getPointAt(uk, car.position); c.getTangentAt(uk, _t);
-      if (t.dir < 0) _t.negate();
-      car.lookAt(_t.add(car.position)); car.position.y += .1;
-    });
-  }
-}
-
-/* ================= СОСТОЯНИЕ И ИНТЕРФЕЙС ================= */
-let YEAR = 2026, selId = null;
-const $ = id => document.getElementById(id);
-const opt = () => ({ ground: $('tGround').checked, tunnel: $('tTunnel').checked, trains: $('tTrains').checked, dist: $('tDist').checked, labels: $('tLabels').checked, depot: $('tDepot').checked, build: $('tBuild').checked });
-const buildOn = Y => Y >= 2025;
 
 function syncBarStates() {
   $('btnToggleTools').classList.toggle('active', !$('tools').classList.contains('hidden'));
@@ -1055,6 +698,7 @@ function setSplitMode(mode) {
 }
 function apply() {
   const o = opt(), Y = YEAR;
+  syncSliderToYear();
   groundG.visible = o.ground; trainsG.visible = o.trains;
   for (const s of SEG) {
     const preSplitFork = splitMode === 'before' && s.id === 'G1' && Y >= 1968;
@@ -1100,8 +744,9 @@ function stats() {
 function evLine() {
   const Y = String(YEAR);
   const a = HIST.filter(h => h[0].startsWith(Y)).map(h => trObj(h[1]));
-  const b = REN.filter(r => r[0].startsWith(Y)).map(r => `${trObj(r[1])} → ${trObj(r[2])}`);
+  const b = REN.filter(r => r[0].startsWith(Y)).map(r => `${trObj(r[1])} →${trObj(r[2])}`);
   const all = [...a, ...b];
+  if (!all.length && YEAR === 2026) all.push(T('activeBuild1'), T('activeBuild2'));
   $('evs').textContent = all.length ? YEAR + ': ' + all.join(' · ') : YEAR + ': ' + T('noEv');
 }
 
@@ -1139,254 +784,8 @@ function renderTab() {
     });
   } else if (tab === 'hist') {
     B.innerHTML = `<h3>${esc(T('histTitle'))}</h3><p>${esc(T('histHint'))}</p>` +
-      HIST.map(h => `<div class="ev" style="--c:${LINES[h[2]].css}" data-y="${h[0].slice(0, 4)}"><b>${fmtD(h[0])}</b><span>${esc(trObj(h[1]))}</span></div>`).join('') +
-      `<h3>${esc(T('activeBuild'))}</h3><div class="ev" style="--c:#9aa3b2" data-y="2026"><b>2026</b><span>${esc(T('activeBuild1'))}</span></div><div class="ev" style="--c:#9aa3b2" data-y="2026"><b>${esc(T('underConstr'))}</b><span>${esc(T('activeBuild2'))}</span></div>`;
+      HIST.map(h => `<div class="ev" style="--c:${LINES[h[2]].css}" data-y="${h[0].slice(0, 4)}"><b>${fmtD(h[0])}</b><span>${esc(trObj(h[1]))}</span></div>`).join('') + `<h3>${esc(T('activeBuild'))}</h3><div class="ev" style="--c:#9aa3b2" data-y="2026"><b>2026</b><span>${esc(T('activeBuild1'))}</span></div><div class="ev" style="--c:#9aa3b2" data-y="2026"><b>${esc(T('underConstr'))}</b><span>${esc(T('activeBuild2'))}</span></div>`;
     B.querySelectorAll('.ev').forEach(el => el.onclick = () => setYear(+el.dataset.y));
   } else if (tab === 'ren') {
     B.innerHTML = `<h3>${esc(T('renTitle'))}</h3><p>${esc(T('renHint'))}</p>` +
-      REN.map(r => `<div class="ren"><b>${fmtD(r[0])}</b><span><s>${esc(trObj(r[1]))}</s> → ${esc(trObj(r[2]))}</span></div>`).join('');
-  } else if (tab === 'm28') {
-    const modeNote = splitMode === 'before' ? T('splitBeforeDesc') : T('splitAfterDesc');
-    B.innerHTML = `<h3>${esc(T('m28Title'))}</h3>
-      <div class="split-switch" role="group" aria-label="Split mode">
-        <button type="button" class="split-btn${splitMode === 'before' ? ' on' : ''}" id="btnSplitBefore">${esc(T('splitBeforeBtn'))}</button>
-        <button type="button" class="split-btn${splitMode === 'after' ? ' on' : ''}" id="btnSplitAfter">${esc(T('splitAfterBtn'))}</button>
-      </div>
-      <div class="fact" style="margin:8px 0"><b>${esc(T('splitMoveTitle'))}:</b> ${esc(modeNote)}</div>
-      <p><button type="button" class="vbtn" id="go28" style="background:rgba(255,210,63,.18);border:1px solid #ffd23f;border-radius:8px;padding:8px 12px;cursor:pointer">${esc(T('m28Btn'))}</button></p>` +
-      M28.map(m => `<div class="per"><b>${esc(m[0])}</b><p>${esc(trObj(m[1]))}</p></div>`).join('');
-    $('go28').onclick = () => view('m28');
-    $('btnSplitBefore').onclick = () => setSplitMode('before');
-    $('btnSplitAfter').onclick = () => setSplitMode('after');
-  } else {
-    const ln = (c, d = '', w = 3) => `<line x1="2" y1="11" x2="40" y2="11" stroke="${c}" stroke-width="${w}" ${d}/>`;
-    const items = LANG === 'ru' ? [
-      [`<rect x="12" y="2" width="18" height="18" rx="3" fill="#e8352e"/><text x="21" y="16" fill="#fff" font-size="12" text-anchor="middle" font-weight="700">1</text>`, 'Номер линии'],
-      [ln('#e8352e'), 'Главные пути (I и II пути) — на каждой линии два параллельных пути'],
-      [`<rect x="4" y="3" width="34" height="16" rx="2" fill="#e8352e55" stroke="#fff6"/>`, 'Зал станции (подземный), платформа и эскалаторный наклон'],
-      [`<rect x="12" y="6" width="18" height="10" fill="#cfd8e6"/><circle cx="21" cy="5" r="3" fill="#22a750"/>`, 'Наземный вестибюль (выход)'],
-      [ln('#ffffff', '', 4), 'Межстанционный пешеходный переход'],
-      [ln('#ffd23f'), 'Служебная соединительная ветвь (в депо или на другую линию)'],
-      [`<text x="21" y="15" fill="#9fd0ff" font-size="11" text-anchor="middle">1660</text>`, 'Длина перегона в метрах'],
-      [ln('#c9d1dc', '', 2), 'Съезды, оборотные и отстойные пути, электрифицированные пути в депо'],
-      [ln('#e8d24a', '', 2), 'Неэлектрифицированные пути'],
-      [ln('#b7e07a', '', 2), 'Строящиеся пути в депо'],
-      [ln('#4fb3ff', 'stroke-dasharray="4 3"', 2), 'Соединительная ветвь к железной дороге'],
-      [`<path d="M8 20 A13 13 0 0 1 34 20" fill="none" stroke="#8fa3bf" stroke-width="3"/>`, 'Портал тоннеля'],
-      [ln('#9aa3b2', 'stroke-dasharray="3 3"'), 'Строящиеся участки, станции и депо'],
-      [`<rect x="4" y="3" width="34" height="16" fill="#d8262a22" stroke="#d8262a" stroke-width="2"/>`, 'Граница территории депо'],
-      [`<circle cx="21" cy="11" r="7" fill="#c0392b"/>`, 'Поворотный круг для вагонов'],
-      [`<rect x="12" y="2" width="18" height="18" fill="#5aa0ff66" stroke="#5aa0ff"/>`, 'Мотодепо'],
-    ] : [
-      [`<rect x="12" y="2" width="18" height="18" rx="3" fill="#e8352e"/><text x="21" y="16" fill="#fff" font-size="12" text-anchor="middle" font-weight="700">1</text>`, 'Xəttin nömrəsi'],
-      [ln('#e8352e'), 'Əsas yollar (I və II yol) — hər xəttdə iki paralel yol'],
-      [`<rect x="4" y="3" width="34" height="16" rx="2" fill="#e8352e55" stroke="#fff6"/>`, 'Stansiya zalı (yeraltı), platforma və eskalator mailliyi ilə'],
-      [`<rect x="12" y="6" width="18" height="10" fill="#cfd8e6"/><circle cx="21" cy="5" r="3" fill="#22a750"/>`, 'Yerüstü vestibül (çıxış)'],
-      [ln('#ffffff', '', 4), 'Stansiyalar arası piyada keçidi'],
-      [ln('#ffd23f'), 'Xidməti birləşdirici xətt (depoya və ya digər xəttə)'],
-      [`<text x="21" y="15" fill="#9fd0ff" font-size="11" text-anchor="middle">1660</text>`, 'Peregonun uzunluğu, metrlə'],
-      [ln('#c9d1dc', '', 2), 'Döngələr, dönmə və saxlanma yolları, depoya elektrikləşdirilmiş yollar'],
-      [ln('#e8d24a', '', 2), 'Elektrikləşdirilməmiş yollar'],
-      [ln('#b7e07a', '', 2), 'Depoda tikilən yollar'],
-      [ln('#4fb3ff', 'stroke-dasharray="4 3"', 2), 'Dəmir yoluna birləşdirici yol'],
-      [`<path d="M8 20 A13 13 0 0 1 34 20" fill="none" stroke="#8fa3bf" stroke-width="3"/>`, 'Tunel portalı'],
-      [ln('#9aa3b2', 'stroke-dasharray="3 3"'), 'Aktiv tikilən sahələr, stansiyalar və depolar'],
-      [`<rect x="4" y="3" width="34" height="16" fill="#d8262a22" stroke="#d8262a" stroke-width="2"/>`, 'Depo ərazisinin sərhədi'],
-      [`<circle cx="21" cy="11" r="7" fill="#c0392b"/>`, 'Vaqonların döndərilməsi üçün dairə'],
-      [`<rect x="12" y="2" width="18" height="18" fill="#5aa0ff66" stroke="#5aa0ff"/>`, 'Motodepo'],
-    ];
-
-    const facts = LANG === 'ru' ? [
-      'Бакинское метро — первый метрополитен в исламском и тюркском мире, а также на всём Ближнем Востоке.',
-      'Самый крутой уклон среди метрополитенов бывшего СССР находится в Баку — 62‰ на перегоне Низами – Элмляр Академиясы.',
-      'Первоначальное название станции Бакмил — «Депо»; в 1979 году она стала «Электрозаводом», а в 1993 году получила название «Бакмил».',
-      'На узле 28 Мая вилочное движение разделено на две самостоятельные линии — полустанция Джафар Джаббарлы открывалась в два этапа (1993 и 2008 годы).'
-    ] : [
-      'Bakı metrosu İslam və Türk dövlətləri arasında, eləcə də Yaxın Şərqdə ümumiyyətlə ilk metropolitendir.',
-      'Keçmiş SSRİ metropolitenləri arasında ən dik qalxma Bakı metrosundadır — 62‰, Nizami – Elmlər Akademiyası peregonu.',
-      'Bakmil stansiyasının ilk adı «Depo» olub; 1979-da «Elektrozavod», 1993-də «Bakmil» adlandırılıb.',
-      '28 May qovşağında çəngəlvari hərəkət iki ayrı xəttə bölünüb — Cəfər Cabbarlı yarımstansiyası iki mərhələdə (1993 və 2008) açılıb.'
-    ];
-
-    B.innerHTML = `<h3>${esc(T('legTitle'))}</h3>` + items.map(([s, t]) => `<div class="lg"><svg viewBox="0 0 42 22">${s}</svg><span>${esc(t)}</span></div>`).join('') +
-      `<h3>${esc(T('factsTitle'))}</h3>` + facts.map(f => `<div class="fact">${esc(f)}</div>`).join('') +
-      `<h3>${esc(T('aboutTitle'))}</h3>
-      <p>${esc(T('aboutP1'))}</p>
-      <p>${esc(T('aboutP2'))}</p>
-      <p class="credit">${esc(T('credit'))}</p>`;
-  }
-}
-
-/* ================= ВЫБОР / КАРТОЧКА СТАНЦИИ ================= */
-const ring = new THREE.Mesh(new THREE.TorusGeometry(1.3, .05, 8, 48), new THREE.MeshBasicMaterial({ color: 0xffd23f }));
-ring.rotation.x = Math.PI / 2; ring.visible = false; scene.add(ring);
-function select(id, fly) {
-  selId = id;
-  ring.visible = true; ring.position.copy(stObjs[id].p).add(new THREE.Vector3(0, .3, 0));
-  for (const k in stLbls) stLbls[k].element.classList.toggle('sel', k === id);
-  showInfo(id);
-  if (fly) flyTo(stObjs[id].p.clone(), 13);
-}
-function showInfo(id) {
-  const st = SM[id], Y = YEAR, L = LINES[st.line];
-  const nb = SEG.filter(s => s.a === id || s.b === id).map(s => {
-    const o = s.a === id ? s.b : s.a;
-    const on = s.build ? buildOn(Y) : isOpen(s.open, Y);
-    const distStr = fmtSegDist(s);
-    const closedTag = on ? '' : ` <small style="color:#8d9ab0">(${fmtD(s.open)} ${esc(T('openedSuffix'))})</small>`;
-    const steepTag = s.steep ? ' <b style="color:#ffd23f">62‰</b>' : '';
-    return `<div><span class="nb" data-id="${o}">${esc(nameAt(SM[o], 2026))}</span> — ${esc(distStr)}${closedTag}${steepTag}</div>`;
-  }).join('');
-  const stNamesList = st.names[LANG] || st.names.az;
-  const names = stNamesList.length > 1
-    ? stNamesList.map(([d, n]) => `${esc(n)} <small style="color:#8d9ab0">${LANG === 'ru' ? `с ${fmtD(d)}` : `${fmtD(d)}-dən`}</small>`).join('<br>')
-    : '—';
-  const tr = st.tr ? `<span class="nb" data-id="${st.tr}">${esc(nameAt(SM[st.tr], 2026))}</span> (${esc(lineName(SM[st.tr].line))})` : '—';
-  const typeStr = st.ground ? T('groundSt') : st.build ? T('underConstr') : T('underground');
-  const noteTxt = st.note ? trObj(st.note) : '';
-  $('info').innerHTML = `<button type="button" class="x" aria-label="${esc(T('infoClose'))}">×</button>
-    <h2>${esc(nameAt(st, Y))}</h2>
-    <span class="badge" style="background:${L.css}"><b>${L.no}</b> ${esc(lineName(st.line))}</span>
-    <dl>
-      <dt>${esc(T('infoOpen'))}</dt><dd>${st.build ? esc(T('underConstr2026')) : fmtD(st.open)}</dd>
-      <dt>${esc(T('infoType'))}</dt><dd>${esc(typeStr)}</dd>
-      <dt>${esc(T('infoNames'))}</dt><dd>${names}</dd>
-      <dt>${esc(T('infoNb'))}</dt><dd>${nb || '—'}</dd>
-      <dt>${esc(T('infoTr'))}</dt><dd>${tr}</dd>
-    </dl>${noteTxt ? `<div class="note">${esc(noteTxt)}</div>` : ''}`;
-  $('info').classList.remove('hidden');
-  $('info').querySelector('.x').onclick = closeInfo;
-  $('info').querySelectorAll('.nb').forEach(el => el.onclick = () => {
-    const s = SM[el.dataset.id];
-    if (!(s.build ? buildOn(YEAR) : isOpen(s.open, YEAR))) setYear(s.build ? 2026 : +s.open.slice(0, 4));
-    select(el.dataset.id, true);
-  });
-}
-function closeInfo() { selId = null; ring.visible = false; $('info').classList.add('hidden'); for (const k in stLbls) stLbls[k].element.classList.remove('sel'); }
-
-/* ================= КАМЕРА ================= */
-let fly = null;
-function flyTo(target, dist = 14, dirV = new THREE.Vector3(.5, .85, .9)) {
-  const d = dirV.clone().normalize();
-  fly = { p0: camera.position.clone(), t0: controls.target.clone(), p1: target.clone().addScaledVector(d, dist), t1: target.clone(), k: 0 };
-}
-const VIEWS = {
-  all: () => flyTo(new THREE.Vector3(-2, -2, -6), 78, new THREE.Vector3(.35, .8, .75)),
-  top: () => flyTo(new THREE.Vector3(-2, 0, -6), 92, new THREE.Vector3(0, 1, .02)),
-  side: () => flyTo(new THREE.Vector3(-2, -3, 2), 70, new THREE.Vector3(.05, .12, 1)),
-  m28: () => flyTo(V(456, 835, -3), 12, new THREE.Vector3(.7, .8, .8)),
-  tc1: () => flyTo(V(560, 590, 0), 26, new THREE.Vector3(.4, .9, .7)),
-  tc2: () => flyTo(V(380, 540, 0), 28, new THREE.Vector3(.4, .9, .7)),
-  l3: () => flyTo(V(190, 880, -4), 34, new THREE.Vector3(.6, .8, .7)),
-};
-function view(k) { VIEWS[k](); }
-camera.position.set(-2, 120, 70); controls.target.set(-2, -2, -6);
-
-/* ================= СОБЫТИЯ И УПРАВЛЕНИЕ ПАНЕЛЯМИ ================= */
-function setLang(l) {
-  if (!I18N[l]) return;
-  LANG = l;
-  document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('on', b.dataset.lang === l));
-  applyChrome();
-  apply();
-}
-document.querySelectorAll('.lang-btn').forEach(b => b.onclick = () => setLang(b.dataset.lang));
-
-$('btnToggleTools').onclick = () => { $('tools').classList.toggle('hidden'); syncBarStates(); };
-$('btnTogglePanel').onclick = () => {
-  const p = $('panel');
-  if (p.classList.contains('hidden')) { p.classList.remove('hidden'); p.classList.remove('minimized'); $('btnMinPanel').textContent = '—'; }
-  else p.classList.add('hidden');
-  syncBarStates();
-};
-$('btnToggleTl').onclick = () => { $('timelineBar').classList.toggle('hidden'); syncBarStates(); };
-$('btnMinPanel').onclick = () => {
-  const min = $('panel').classList.toggle('minimized');
-  $('btnMinPanel').textContent = min ? '+' : '—';
-};
-$('btnClosePanel').onclick = () => { $('panel').classList.add('hidden'); syncBarStates(); };
-$('btnCompactTl').onclick = () => {
-  const comp = $('timelineBar').classList.toggle('compact');
-  $('btnCompactTl').textContent = comp ? '+' : '—';
-};
-document.querySelectorAll('.grp-toggle').forEach(btn => {
-  btn.onclick = () => {
-    const body = $(btn.dataset.target);
-    const col = body.classList.toggle('collapsed');
-    btn.textContent = col ? '+' : '—';
-    btn.setAttribute('aria-expanded', String(!col));
-  };
-});
-
-function setYear(y) { YEAR = y; $('year').value = y; apply(); }
-$('year').addEventListener('input', e => { YEAR = +e.target.value; apply(); });
-let playT = null;
-$('play').onclick = () => {
-  if (playT) { clearInterval(playT); playT = null; $('play').textContent = '▶'; return; }
-  if (YEAR >= 2026) setYear(1967);
-  $('play').textContent = '❚❚';
-  playT = setInterval(() => { if (YEAR >= 2026) { clearInterval(playT); playT = null; $('play').textContent = '▶'; return; } setYear(YEAR + 1); }, 650);
-};
-['tGround','tTunnel','tTrains','tDist','tLabels','tDepot','tBuild'].forEach(id => $(id).addEventListener('change', apply));
-$('tRotate').addEventListener('change', e => controls.autoRotate = e.target.checked);
-
-const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
-const visChain = o => { while (o) { if (!o.visible) return false; o = o.parent; } return true; };
-let down = null;
-renderer.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
-renderer.domElement.addEventListener('pointerup', e => {
-  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
-  setMouse(e); ray.setFromCamera(mouse, camera);
-  const h = ray.intersectObjects(pickables, false).find(i => visChain(i.object));
-  if (h) select(h.object.userData.st, true);
-});
-function setMouse(e) { mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = -(e.clientY / innerHeight) * 2 + 1; }
-let lastMove = 0;
-renderer.domElement.addEventListener('pointermove', e => {
-  const now = performance.now(); if (now - lastMove < 50) return; lastMove = now;
-  setMouse(e); ray.setFromCamera(mouse, camera);
-  const tip = $('tip');
-  const hs = ray.intersectObjects(pickables, false).find(i => visChain(i.object));
-  if (hs) { const s = SM[hs.object.userData.st]; tip.innerHTML = `<b>${esc(nameAt(s, YEAR))}</b> · ${esc(lineName(s.line))}`; place(tip, e); renderer.domElement.style.cursor = 'pointer'; return; }
-  const h = ray.intersectObjects(shellMeshes, false).find(i => visChain(i.object));
-  renderer.domElement.style.cursor = '';
-  if (h) {
-    const s = h.object.userData.seg;
-    const openedLbl = LANG === 'ru' ? 'открыт' : 'açılış';
-    const segDesc = s.build ? T('underConstr') : `${esc(fmtSegDist(s))} · ${openedLbl} ${fmtD(s.open)}`;
-    const steepLine = s.steep ? `<br><span style="color:#ffd23f">${esc(T('steepNote'))}</span>` : '';
-    tip.innerHTML = `<b>${esc(nameAt(SM[s.a], YEAR))} — ${esc(nameAt(SM[s.b], 2026))}</b><br>${segDesc}${steepLine}`;
-    place(tip, e);
-  } else tip.style.display = 'none';
-});
-function place(tip, e) { tip.style.display = 'block'; tip.style.left = Math.min(e.clientX + 14, innerWidth - 310) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; }
-
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); lr.setSize(innerWidth, innerHeight); });
-
-/* ================= ЦИКЛ РЕНДЕРА ================= */
-const clock = new THREE.Clock();
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-function loop() {
-  const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
-  if (fly) {
-    fly.k = Math.min(1, fly.k + dt / 1.3); const e = fly.k < .5 ? 2 * fly.k * fly.k : 1 - (-2 * fly.k + 2) ** 2 / 2;
-    camera.position.lerpVectors(fly.p0, fly.p1, e); controls.target.lerpVectors(fly.t0, fly.t1, e);
-    if (fly.k >= 1) fly = null;
-  }
-  if (!reduce && trainsG.visible) updTrains(dt);
-  if (ring.visible) { const s = 1 + .15 * Math.sin(t * 4); ring.scale.set(s, s, s); }
-  controls.update();
-  renderer.render(scene, camera); lr.render(scene, camera);
-  requestAnimationFrame(loop);
-}
-applyChrome();
-renderTab();
-apply();
-syncBarStates();
-if (reduce) updTrains(0);
-loop();
-view('all');
-}
-</script>
-</body>
-</html>
+      REN.map(r => `<div class="ren">
