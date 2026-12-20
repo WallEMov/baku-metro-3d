@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Бакинский метрополитен — 3D-схема путевого развития</title>
+<meta name="claude:search" content="Bakı metropoliteninin yol inkişafı sxeminin interaktiv 3D modeli. Üç xətt, 27 stansiya, peregon uzunluqları, depolar, keçidlər və hərəkət edən qatarlar yeraltı tunellərdə göstərilir. 1967-ci ildən bu günə zaman şkalası, stansiya adlarının dəyişməsi və 28 May qovşağının tarixçəsi var. Metro xəritəsi, track map.">
+<style>
+:root{color-scheme:dark;--bg:#070c16;--panel:rgba(12,19,33,.88);--line:rgba(255,255,255,.1);--ink:#e8edf5;--mute:#8d9ab0;--red:#e8352e;--green:#22a750;--purple:#a24bc0;--acc:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif;overflow:hidden;touch-action:none;-webkit-tap-highlight-color:transparent}
+.pbody,.tools{touch-action:pan-y}
+#year{touch-action:pan-x}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#scene{position:fixed;inset:0}
+#scene canvas{display:block}
+.top{position:fixed;left:14px;top:14px;display:flex;gap:12px;align-items:center;z-index:5;pointer-events:none}
+.logo{width:46px;height:46px;border-radius:50%;background:var(--red);display:grid;place-items:center;font:800 24px/1 "Segoe UI",Arial,sans-serif;color:#fff;box-shadow:0 0 0 3px rgba(232,53,46,.25)}
+.top h1{margin:0;font-size:22px;line-height:1.1;font-weight:700}
+.top p{margin:2px 0 0;color:var(--mute);font-size:13px}
+
+.top-bar{position:fixed;right:14px;top:14px;z-index:8;display:flex;align-items:center;gap:6px}
+.bar-group{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;backdrop-filter:blur(8px)}
+.bar-btn,.lang-btn{background:none;border:0;border-radius:7px;padding:5px 9px;font-size:12px;font-weight:600;color:var(--mute);cursor:pointer;white-space:nowrap}
+.bar-btn:hover,.lang-btn:hover{background:rgba(255,255,255,.07);color:var(--ink)}
+.bar-btn.active{background:rgba(255,255,255,.14);color:var(--ink)}
+.lang-btn.on{background:var(--acc);color:#111;font-weight:700}
+.bar-btn:focus-visible,.lang-btn:focus-visible,.panel-toggle:focus-visible,.grp-toggle:focus-visible,.tl-toggle:focus-visible{outline:2px solid var(--acc);outline-offset:-1px}
+
+#stats{position:fixed;left:14px;top:74px;z-index:5;display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100vw - 410px);transition:opacity .2s,transform .2s}
+#stats.hidden{display:none}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px;backdrop-filter:blur(8px)}
+.stat b{display:block;font-size:20px;line-height:1.1}
+.stat span{font-size:12px;color:var(--mute)}
+</style>
+
+<div id="scene"></div>
+<div class="top"><div class="logo">M</div><div><h1 id="appTitle"></h1><p id="appSub"></p></div></div>
+
+<div class="top-bar" id="topBar">
+  <div class="bar-group" id="panelQuickBtns">
+    <button type="button" class="bar-btn active" id="btnToggleTools"></button>
+    <button type="button" class="bar-btn active" id="btnTogglePanel"></button>
+    <button type="button" class="bar-btn active" id="btnToggleTl"></button>
+  </div>
+  <div class="bar-group" id="langSwitch" role="group" aria-label="Language">
+    <button type="button" class="lang-btn" data-lang="az">AZ</button>
+    <button type="button" class="lang-btn on" data-lang="ru">RU</button>
+  </div>
+</div>
+
+<div id="stats"></div>
+
+<style>
+.tools{position:fixed;left:14px;top:140px;z-index:5;display:flex;flex-direction:column;gap:6px;width:220px;max-height:calc(100vh - 250px);overflow-y:auto}
+.tools.hidden{display:none}
+.tools .grp{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;backdrop-filter:blur(8px)}
+.grp-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px}
+.tools h4{margin:0;font-size:12px;color:var(--mute);font-weight:600}
+.grp-toggle{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-size:11px;color:var(--mute);cursor:pointer;line-height:1.4}
+.grp-toggle:hover{color:var(--ink);background:rgba(255,255,255,.12)}
+.grp-body.collapsed{display:none}
+.tg{display:flex;align-items:center;gap:8px;font-size:13px;padding:3px 2px;cursor:pointer;user-select:none}
+.tg input{accent-color:var(--acc);width:15px;height:15px;flex:none}
+.views{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.views button{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:12px;cursor:pointer}
+.views button:hover,.views button:focus-visible{background:rgba(255,210,63,.18);border-color:var(--acc);outline:none}
+</style>
+
+<div class="tools" id="tools">
+  <div class="grp">
+    <div class="grp-head">
+      <h4 id="lblShow"></h4>
+      <button type="button" class="grp-toggle" data-target="showBody" aria-expanded="true">—</button>
+    </div>
+    <div class="grp-body" id="showBody">
+      <label class="tg"><input type="checkbox" id="tGround" checked> <span id="tGroundTxt"></span></label>
+      <label class="tg"><input type="checkbox" id="tTunnel" checked> <span id="tTunnelTxt"></span></label>
+      <label class="tg"><input type="checkbox" id="tTrains" checked> <span id="tTrainsTxt"></span></label>
+      <label class="tg"><input type="checkbox" id="tDist" checked> <span id="tDistTxt"></span></label>
+      <label class="tg"><input type="checkbox" id="tLabels" checked> <span id="tLabelsTxt"></span></label>
+      <label class="tg"><input type="checkbox" id="tDepot" checked> <span id="tDepotTxt"></span></label>
+      <label class="tg"><input type="checkbox" id="tBuild" checked> <span id="tBuildTxt"></span></label>
+      <label class="tg"><input type="checkbox" id="tRotate"> <span id="tRotateTxt"></span></label>
+    </div>
+  </div>
+  <div class="grp">
+    <div class="grp-head">
+      <h4 id="lblCam"></h4>
+      <button type="button" class="grp-toggle" data-target="camBody" aria-expanded="true">—</button>
+    </div>
+    <div class="grp-body" id="camBody">
+      <div class="views" id="camBtns"></div>
+    </div>
+  </div>
+</div>
+
+<style>
+#panel{position:fixed;right:14px;top:56px;bottom:112px;width:376px;max-width:calc(100vw - 28px);z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(10px);display:flex;flex-direction:column;overflow:hidden;transition:height .18s ease}
+#panel.hidden{display:none}
+#panel.minimized{bottom:auto;height:auto}
+#panel.minimized .pbody{display:none}
+.panel-top{display:flex;align-items:center;border-bottom:1px solid var(--line);flex:none;background:rgba(255,255,255,.02)}
+.tabs{display:flex;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:1;min-width:0;background:none;border:0;padding:10px 5px;font-size:11.5px;font-weight:500;color:var(--mute);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;text-align:center}
+.tabs button:hover{color:var(--ink)}
+.tabs button.on{color:var(--ink);border-color:var(--acc);font-weight:600}
+.tabs button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.panel-actions{display:flex;align-items:center;gap:4px;padding:0 6px;flex:none;border-left:1px solid var(--line)}
+.panel-toggle{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:7px;width:26px;height:26px;display:grid;place-items:center;font-size:13px;color:var(--ink);cursor:pointer}
+.panel-toggle:hover{background:rgba(255,210,63,.18);border-color:var(--acc)}
+
+.pbody{overflow-y:auto;padding:12px 14px 18px;flex:1}
+.pbody h3{margin:14px 0 6px;font-size:14px}
+.pbody h3:first-child{margin-top:2px}
+.pbody p{margin:6px 0;font-size:13.5px;color:#c9d2e0}
+.st{display:flex;align-items:center;gap:9px;padding:6px 6px;border-radius:8px;cursor:pointer;font-size:13.5px}
+.st:hover{background:rgba(255,255,255,.06)}
+.st i{width:12px;height:12px;border-radius:50%;flex:none;border:2px solid #fff3}
+.st small{margin-left:auto;color:var(--mute);font-size:12px}
+.st.off{opacity:.38}
+.ev{display:grid;grid-template-columns:86px 1fr;gap:8px;padding:6px 6px;border-radius:8px;cursor:pointer;font-size:13px;border-left:3px solid var(--c,#666);margin:3px 0;background:rgba(255,255,255,.025)}
+.ev:hover{background:rgba(255,255,255,.07)}
+.ev b{font-weight:600;color:var(--mute);font-size:12px}
+.ren{display:grid;grid-template-columns:86px 1fr;gap:8px;font-size:13px;padding:5px 0;border-bottom:1px solid var(--line)}
+.ren b{color:var(--mute);font-weight:600;font-size:12px}
+.ren s{color:var(--mute)}
+.per{border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin:8px 0;background:rgba(255,255,255,.03)}
+.per b{color:var(--acc);font-size:13px}
+.per p{margin:4px 0 0}
+.lg{display:grid;grid-template-columns:42px 1fr;gap:10px;align-items:center;font-size:13px;padding:5px 0;border-bottom:1px solid var(--line)}
+.lg svg{width:42px;height:22px}
+.fact{border-left:3px solid var(--acc);padding:6px 10px;margin:8px 0;background:rgba(255,210,63,.06);font-size:13.5px;border-radius:0 8px 8px 0}
+.split-switch{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.split-btn{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12.5px;font-weight:600;color:var(--mute);cursor:pointer;text-align:center}
+.split-btn:hover{color:var(--ink);background:rgba(255,255,255,.1)}
+.split-btn.on{background:rgba(255,210,63,.2);border-color:var(--acc);color:var(--ink)}
+.credit{font-size:12px;color:var(--mute);margin-top:14px}
+</style>
+
+<aside id="panel">
+  <div class="panel-top">
+    <div class="tabs" id="tabs"></div>
+    <div class="panel-actions">
+      <button type="button" class="panel-toggle" id="btnMinPanel" title="Свернуть / Развернуть">—</button>
+      <button type="button" class="panel-toggle" id="btnClosePanel" title="Скрыть">×</button>
+    </div>
+  </div>
+  <div class="pbody" id="pbody"></div>
+</aside>
+
+<style>
+#info{position:fixed;left:246px;bottom:112px;width:330px;z-index:7;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;backdrop-filter:blur(10px);box-shadow:0 10px 40px rgba(0,0,0,.45)}
+#info.hidden{display:none}
+#info h2{margin:0 0 2px;font-size:20px;line-height:1.15;padding-right:28px}
+#info .badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:2px 9px;border-radius:99px;color:#fff;margin:4px 0 8px}
+#info dl{display:grid;grid-template-columns:116px 1fr;gap:4px 10px;margin:0;font-size:13px}
+#info dt{color:var(--mute)}
+#info dd{margin:0}
+#info .x{position:absolute;right:8px;top:8px;width:34px;height:34px;border-radius:8px;border:0;background:rgba(255,255,255,.07);cursor:pointer;font-size:18px}
+#info .nb{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+#info .note{margin-top:8px;font-size:13px;color:#c9d2e0;border-top:1px solid var(--line);padding-top:8px}
+#tip{position:fixed;z-index:9;pointer-events:none;background:#0b1322f2;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12.5px;display:none;max-width:300px}
+</style>
+<div id="info" class="hidden"></div>
+<div id="tip"></div>
+
+<style>
+.tl{position:fixed;left:14px;right:14px;bottom:14px;height:86px;z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(10px);display:grid;grid-template-columns:auto 120px 1fr auto;gap:14px;align-items:center;padding:0 16px;transition:height .18s ease}
+.tl.hidden{display:none}
+.tl.compact{height:48px;grid-template-columns:auto 76px 1fr auto;gap:10px;padding:0 12px}
+.tl.compact .ticks,.tl.compact #evs,.tl.compact .yr small{display:none}
+.tl.compact #play{width:32px;height:32px;font-size:14px}
+.tl.compact .yr{font-size:22px}
+#play{width:46px;height:46px;border-radius:50%;border:0;background:var(--acc);color:#111;font-size:18px;cursor:pointer}
+#play:focus-visible{outline:3px solid #fff}
+.yr{font-size:38px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.yr small{display:block;font-size:11px;color:var(--mute);font-weight:400;margin-top:3px}
+.tlr{display:flex;flex-direction:column;gap:6px}
+#year{width:100%;accent-color:var(--acc);height:24px}
+#evs{font-size:12.5px;color:#c9d2e0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ticks{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mute);margin-top:-4px}
+.tl-toggle{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:12px;color:var(--mute);cursor:pointer;white-space:nowrap}
+.tl-toggle:hover{color:var(--ink);background:rgba(255,255,255,.12)}
+</style>
+
+<div class="tl" id="timelineBar">
+  <button id="play" type="button" aria-label="Play / Pause">▶</button>
+  <div class="yr" id="yrTxt">2026<small></small></div>
+  <div class="tlr">
+    <input type="range" id="year" min="1967" max="2026" step="1" value="2026" aria-label="Year">
+    <div class="ticks"><span>1967</span><span>1976</span><span>1985</span><span>1993</span><span>2002</span><span>2011</span><span>2021</span><span>2026</span></div>
+    <div id="evs"></div>
+  </div>
+  <button type="button" class="tl-toggle" id="btnCompactTl">—</button>
+</div>
+
+<style>
+.lbl{pointer-events:auto;cursor:pointer;font-size:12px;font-weight:600;color:#fff;background:rgba(8,14,26,.78);border:1px solid rgba(255,255,255,.14);border-left:3px solid var(--c);padding:2px 7px;border-radius:6px;white-space:nowrap;transform:translateY(-12px)}
+.lbl:hover{background:#1b2740}
+.lbl.sel{background:var(--c);border-color:#fff}
+.lbl.bld{border-style:dashed;color:#cfd6e2}
+.dst{font-size:10.5px;color:#9fd0ff;background:rgba(6,12,24,.65);padding:0 4px;border-radius:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dst.warn{color:var(--acc)}
+.dep{font-size:12px;font-weight:700;color:#fff;background:rgba(150,20,20,.85);padding:3px 8px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.25}
+.dep.g{background:rgba(90,96,110,.9)}
+.dep.p{background:rgba(120,40,150,.9)}
+.dep small{display:block;font-weight:400;font-size:10.5px;opacity:.9}
+.sm{font-size:10.5px;color:#dfe6f0;background:rgba(6,12,24,.7);padding:1px 5px;border-radius:4px;white-space:nowrap}
+.sm.b{color:#7cc3ff}
+.num{font-size:9.5px;color:#111;background:#f3e6a1;padding:0 3px;border-radius:3px}
+.lnb{font:800 12px/1 Arial,sans-serif;color:#fff;width:20px;height:20px;border-radius:4px;display:grid;place-items:center;border:1px solid #fff8}
+@media(max-width:900px){
+  .logo{width:38px;height:38px;font-size:20px}
+  .top h1{font-size:17px}
+  .top p{font-size:11.5px;max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .top-bar{left:10px;right:10px;top:auto;bottom:102px;justify-content:space-between;flex-wrap:nowrap;gap:4px}
+  .bar-btn,.lang-btn{padding:6px 8px;font-size:11.5px;min-height:32px}
+  #stats{display:none}
+  .tools{left:10px;right:10px;top:auto;bottom:144px;width:auto;max-height:38vh;flex-direction:row;overflow-x:auto;touch-action:pan-x}
+  .tools .grp{flex:none;width:215px;padding:7px 9px}
+  .tg{padding:5px 2px;font-size:13.5px}
+  .views button{padding:7px 9px;font-size:12px}
+  #panel{top:62px;bottom:144px;height:auto;width:auto;left:10px;right:10px}
+  #panel.minimized{top:auto;bottom:144px;height:auto}
+  .tabs button{padding:11px 6px;font-size:12px}
+  #info{left:10px;right:10px;width:auto;bottom:144px;max-height:42vh;overflow-y:auto;padding:12px 14px}
+  .tl{bottom:10px;left:10px;right:10px;height:82px;grid-template-columns:auto 72px 1fr auto;gap:8px;padding:0 10px}
+  .tl.compact{height:46px}
+  #play{width:40px;height:40px;font-size:16px}
+  .yr{font-size:26px}
+  .lbl{font-size:11px;padding:2px 6px}
+  .dst{font-size:9.5px}
+}
+</style>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+{
+/* ================= ПЕРЕВОДЫ / TƏRCÜMƏLƏR ================= */
+let LANG = 'ru';
+
+const I18N = {
+  az: {
+    docTitle: 'Bakı Metropoliteni — 3D yol inkişafı sxemi',
+    appTitle: 'Bakı Metropoliteni',
+    appSub: 'Yol inkişafı sxemi · interaktiv 3D model',
+    btnTools: 'Alətlər',
+    btnPanel: 'Panel',
+    btnTl: 'Şkala',
+    show: 'Göstər',
+    tGround: 'Yer səthi',
+    tTunnel: 'Tunel qabıqları',
+    tTrains: 'Qatarlar',
+    tDist: 'Peregon uzunluqları',
+    tLabels: 'Stansiya adları',
+    tDepot: 'Depolar',
+    tBuild: 'Tikilən obyektlər',
+    tRotate: 'Avtomatik fırlanma',
+    cam: 'Kamera',
+    views: {
+      all: 'Ümumi',
+      top: 'Yuxarıdan',
+      side: 'Yandan (dərinlik)',
+      m28: '28 May qovşağı',
+      tc1: 'TÇ-1 depo',
+      tc2: 'TÇ-2 depo',
+      l3: '3-cü xətt',
+    },
+    tabs: {
+      st: 'Stansiyalar',
+      hist: 'Tarixçə',
+      ren: 'Adlar',
+      m28: '28 May',
+      leg: 'İşarələr',
+    },
+    yrSub: 'vəziyyət ilin sonuna',
+    statStations: 'stansiya',
+    statLen: 'peregonlar (xəritə üzrə)',
+    statLines: 'xətt',
+    statDepots: 'işləyən depo',
+    noEv: 'bu il yeni açılış və ya ad dəyişikliyi olmayıb',
+    underConstr: 'tikilir',
+    underConstr2026: 'tikilir (2026)',
+    openedSuffix: 'açılıb',
+    underground: 'Yeraltı',
+    groundSt: 'Yerüstü',
+    steepNote: '62‰ — keçmiş SSRİ-də ən dik qalxma',
+    transferLbl: 'keçid',
+    serviceLbl: 'xidməti birləşdirici xətt',
+    motoDepot: 'Motodepo',
+    motoShort: 'Moto',
+    turntable: 'Döndərmə dairəsi',
+    depotFac: 'Depo qurğuları',
+    unelecTrack: 'Elektrikləşdirilməmiş yollar',
+    toKeshla: 'Keşlə d/y stansiyasına',
+    toBalajari: 'Balacarı d/y stansiyasına',
+    tc1Title: '«N. Nərimanov adına» TÇ-1',
+    tc1Sub: 'Elektrodepo · 1967',
+    tc2Title: '«Dərnəgül» TÇ-2',
+    tc2Sub: 'tikilir',
+    tc3Title: 'Xocəsən TÇ-3',
+    tc3Sub: 'Elektrodepo · 2022',
+    turnLoop: 'Dönmə halqası',
+    lines: {
+      red: '1-ci xətt',
+      green: '2-ci xətt',
+      purple: '3-cü xətt',
+    },
+    stHint: 'Stansiyanın üzərinə klikləyin — kamera ora uçur və ətraflı məlumat açılır. Solgun stansiyalar seçilmiş ildə hələ açılmayıb.',
+    histTitle: 'Açılışlar xronologiyası',
+    histHint: 'Sətrə klikləyin — zaman şkalası həmin ilə keçəcək.',
+    activeBuild: 'Aktiv tikinti',
+    activeBuild1: '8 Noyabr – B-4 (3-cü xəttin davamı)',
+    activeBuild2: '«Dərnəgül» elektrodeposu TÇ-2',
+    renTitle: 'Stansiyaların adlarının dəyişməsi',
+    renHint: 'Zaman şkalasını hərəkət etdirəndə 3D modeldəki adlar da həmin ilin adına çevrilir.',
+    splitBeforeBtn: 'Bölünmədən əvvəl (çəngəlvari)',
+    splitAfterBtn: 'Xətlər ayrıldıqdan sonra',
+    splitMoveTitle: '28 May – Cəfər Cabbarlı qovşağında hərəkət',
+    splitBeforeDesc: 'Xətlər ayrılmadan əvvəl 28 May qovşağında çəngəlvari hərəkət mövcud idi: qatarlar ümumi dəhlizlə hərəkət edərək Xətai istiqamətinə (sonradan isə Nizami istiqamətinə də) ayrılırdı.',
+    splitAfterDesc: 'Xətlər ayrıldıqdan sonra 1-ci xətt (qırmızı) 28 May stansiyasından keçir, 2-ci xətt (yaşıl) isə Cəfər Cabbarlı stansiyası (II yol 1993, I yol 2008-ci ildə açılıb) və 28 May stansiyasına piyada keçidi ilə müstəqil xətt kimi ayrılıb.',
+    m28Title: 'Sahil – Gənclik və Nizami – Xətai sahələrində yol inkişafının dəyişməsi (1967 – bu gün)',
+    m28Btn: 'Qovşağa yaxınlaş',
+    legTitle: 'Şərti işarələr',
+    factsTitle: 'Maraqlı faktlar',
+    aboutTitle: 'Model haqqında',
+    aboutP1: 'Model sxematikdir: stansiyaların mövqeyi yol inkişafı sxeminə əsaslanır, real coğrafi yerləşmə və dərinlik deyil. 1-ci və 2-ci xətt eyni şərti dərinlikdə, 3-cü xətt onların altından keçən daha dərin səviyyədə göstərilib. Qatarların uzunluğu oxunaqlılıq üçün böyüdülüb.',
+    aboutP2: 'İdarə: sol düymə — fırlat, sağ düymə / iki barmaq — sürüşdür, təkər — yaxınlaşdır. Tunelin üzərinə gətirsəniz peregon haqqında məlumat görünür.',
+    credit: 'Mənbə: «Bakı metropoliteninin yol inkişafı sxemi» (Baku Metro Track Map), versiya 4.01a, 2025 · © 2005–2014 Vladislav Prudnikov · © 2024–2025 bakinskiy.mawinist, ButanAnim.',
+    infoOpen: 'Açılış',
+    infoType: 'Tipi',
+    infoNames: 'Adları',
+    infoNb: 'Qonşu stansiyalar',
+    infoTr: 'Keçid',
+    infoClose: 'Bağla',
+  },
+  ru: {
+    docTitle: 'Бакинский метрополитен — 3D-схема путевого развития',
+    appTitle: 'Бакинский метрополитен',
+    appSub: 'Схема путевого развития · интерактивная 3D-модель',
+    btnTools: 'Инструменты',
+    btnPanel: 'Панель',
+    btnTl: 'Шкала',
+    show: 'Показать',
+    tGround: 'Поверхность земли',
+    tTunnel: 'Оболочки тоннелей',
+    tTrains: 'Поезда',
+    tDist: 'Длины перегонов',
+    tLabels: 'Названия станций',
+    tDepot: 'Депо',
+    tBuild: 'Строящиеся объекты',
+    tRotate: 'Автоповорот',
+    cam: 'Камера',
+    views: {
+      all: 'Обзор',
+      top: 'Сверху',
+      side: 'Сбоку (глубина)',
+      m28: 'Узел 28 Май',
+      tc1: 'Депо ТЧ-1',
+      tc2: 'Депо ТЧ-2',
+      l3: '3-я линия',
+    },
+    tabs: {
+      st: 'Станции',
+      hist: 'История',
+      ren: 'Названия',
+      m28: '28 Май',
+      leg: 'Легенда',
+    },
+    yrSub: 'на конец года',
+    statStations: 'станций',
+    statLen: 'перегоны (по схеме)',
+    statLines: 'линии',
+    statDepots: 'действующих депо',
+    noEv: 'в этом году новых открытий и переименований не было',
+    underConstr: 'строится',
+    underConstr2026: 'строится (2026)',
+    openedSuffix: 'откр.',
+    underground: 'Подземная',
+    groundSt: 'Наземная',
+    steepNote: '62‰ — самый крутой уклон среди метрополитенов бывшего СССР',
+    transferLbl: 'переход',
+    serviceLbl: 'служебная соединительная ветвь',
+    motoDepot: 'Мотодепо',
+    motoShort: 'Мото',
+    turntable: 'Поворотный круг',
+    depotFac: 'Сооружения депо',
+    unelecTrack: 'Неэлектрифицированные пути',
+    toKeshla: 'К ж/д станции Кешля',
+    toBalajari: 'К ж/д станции Баладжары',
+    tc1Title: 'ТЧ-1 им. Н. Нариманова',
+    tc1Sub: 'Электродепо · 1967',
+    tc2Title: 'ТЧ-2 «Дарнагюль»',
+    tc2Sub: 'строится',
+    tc3Title: 'ТЧ-3 «Ходжасан»',
+    tc3Sub: 'Электродепо · 2022',
+    turnLoop: 'Оборотное кольцо',
+    lines: {
+      red: '1-я линия',
+      green: '2-я линия',
+      purple: '3-я линия',
+    },
+    stHint: 'Нажмите на станцию — камера наведётся на неё и откроется карточка. Полупрозрачные станции ещё не открыты на выбранный год.',
+    histTitle: 'Хронология открытий',
+    histHint: 'Нажмите на строку — шкала времени переключится на соответствующий год.',
+    activeBuild: 'Текущее строительство',
+    activeBuild1: '8 Ноября – B-4 (продолжение 3-й линии)',
+    activeBuild2: 'Электродепо ТЧ-2 «Дарнагюль»',
+    renTitle: 'Переименования станций',
+    renHint: 'При перемещении шкалы времени названия в 3D-модели меняются в соответствии с выбранным годом.',
+    splitBeforeBtn: 'До разделения (вилка)',
+    splitAfterBtn: 'После разделения линий',
+    splitMoveTitle: 'Движение на узле 28 Мая – Джафар Джаббарлы',
+    splitBeforeDesc: 'До разделения линий действовало вилочное движение через узел 28 Мая: поезда следовали по общему коридору (Сахиль – 28 Мая – Гянджлик) с ответвлением на станцию Хатаи, а при открытии направления на Низами — также с распределением потоков через узел.',
+    splitAfterDesc: 'После разделения линий 1-я линия (красная) следует через станцию 28 Мая (на Гянджлик и Сахиль), а 2-я линия (зелёная) выделена в самостоятельное направление со станцией Джафар Джаббарлы (открыта в два этапа: II путь в 1993 г., I путь в 2008 г.) и пешеходным переходом на станцию 28 Мая.',
+    m28Title: 'Изменение путевого развития на участках Сахиль – Гянджлик и Низами – Хатаи (1967 – н. в.)',
+    m28Btn: 'Приблизить узел',
+    legTitle: 'Условные обозначения',
+    factsTitle: 'Интересные факты',
+    aboutTitle: 'О модели',
+    aboutP1: 'Модель схематична: положение станций опирается на схему путевого развития, а не на реальную географию и глубины. 1-я и 2-я линии показаны на одном условном уровне, 3-я линия — глубже под ними. Длина поездов увеличена для наглядности.',
+    aboutP2: 'Управление: левая кнопка — вращение, правая / два пальца — панорамирование, колёсико — масштаб. При наведении на тоннель показывается информация о перегоне.',
+    credit: 'Источник: «Схема путевого развития Бакинского метрополитена» (Baku Metro Track Map), версия 4.01a, 2025 · © 2005–2014 Владислав Прудников · © 2024–2025 bakinskiy.mawinist, ButanAnim.',
+    infoOpen: 'Открытие',
+    infoType: 'Тип',
+    infoNames: 'Названия',
+    infoNb: 'Соседние станции',
+    infoTr: 'Переход',
+    infoClose: 'Закрыть',
+  }
+};
+
+const T = key => I18N[LANG][key] ?? I18N.az[key] ?? key;
+const lineName = k => I18N[LANG].lines[k];
+
+/* ================= КООРДИНАТЫ ================= */
+const S = 10, CX = 430, CZ = 800;
+const V = (x, y, d = 0) => new THREE.Vector3((x - CX) / S, d, (y - CZ) / S);
+const DR = -3, DG = -3, DP = -5.5;
+
+/* ================= ЛИНИИ ================= */
+const LINES = {
+  red:    { no: 1, css: '#e8352e', hex: 0xe8352e },
+  green:  { no: 2, css: '#22a750', hex: 0x22a750 },
+  purple: { no: 3, css: '#a24bc0', hex: 0xa24bc0 },
+};
+
+/* ================= СТАНЦИИ ================= */
+const ST = [
+  { id:'icheri', line:'red', x:462, y:990, d:DR, a:90, open:'1967-11-25',
+    names:{ az:[['1967-11-25','Bakı Soveti'],['2007-04-25','İçərişəhər']], ru:[['1967-11-25','Баксовет'],['2007-04-25','Ичеришехер']] },
+    note:{ az:'1-ci xəttin son stansiyası.', ru:'Конечная станция 1-й линии.' } },
+  { id:'sahil', line:'red', x:462, y:920, d:DR, a:90, open:'1967-11-25',
+    names:{ az:[['1967-11-25','26 Bakı Komissarı'],['1992-04-09','Sahil']], ru:[['1967-11-25','26 Бакинских Комиссаров'],['1992-04-09','Сахиль']] } },
+  { id:'m28', line:'red', x:463, y:840, d:DR, a:90, open:'1967-11-25',
+    names:{ az:[['1967-11-25','28 Aprel'],['1992-04-09','28 May']], ru:[['1967-11-25','28 Апреля'],['1992-04-09','28 Мая']] },
+    tr:'cc',
+    note:{ az:'Cəfər Cabbarlı stansiyası ilə keçid qovşağı. Çəngəlvari hərəkətin iki ayrı xəttə bölündüyü nöqtə.', ru:'Пересадочный узел со станцией Джафар Джаббарлы. Точка разделения вилочного движения на две отдельные линии.' } },
+  { id:'genclik', line:'red', x:510, y:742, d:DR, a:0, open:'1967-11-25',
+    names:{ az:[['1967-11-25','Gənclik']], ru:[['1967-11-25','Гянджлик']] } },
+  { id:'nariman', line:'red', x:595, y:742, d:DR, a:0, open:'1967-11-25',
+    names:{ az:[['1967-11-25','Nəriman Nərimanov']], ru:[['1967-11-25','Нариман Нариманов']] },
+    note:{ az:'Bakmil qolunun ayrıldığı stansiya; TÇ-1 deposuna çıxış buradan.', ru:'Станция ответвления ветки на Бакмил; отсюда выход в электродепо ТЧ-1.' } },
+  { id:'bakmil', line:'red', x:636, y:684, d:0.05, a:90, ground:true, open:'1970-09-25',
+    names:{ az:[['1970-09-25','Depo'],['1979-03-28','Elektrozavod'],['1993-01-01','Bakmil']], ru:[['1970-09-25','Депо'],['1979-03-28','Электрозавод'],['1993-01-01','Бакмил']] },
+    note:{ az:'Nəriman Nərimanovdan ayrılan qol xəttinin stansiyası, «N. Nərimanov adına» TÇ-1 deposunun yanında. Xəritədəki qeyd: 1-ci stansiya «Depo».', ru:'Станция ответвления от Наримана Нариманова рядом с депо ТЧ-1 им. Н. Нариманова. Пометка на схеме: 1-я станция «Депо».' } },
+  { id:'ulduz', line:'red', x:675, y:742, d:DR, a:0, open:'1970-04-17',
+    names:{ az:[['1970-04-17','Ulduz']], ru:[['1970-04-17','Улдуз']] } },
+  { id:'koroglu', line:'red', x:760, y:742, d:DR, a:0, open:'1972-11-06',
+    names:{ az:[['1972-11-06','Məşədi Əzizbəyov'],['2011-12-30','Koroğlu']], ru:[['1972-11-06','Мешади Азизбеков'],['2011-12-30','Кёроглу']] } },
+  { id:'qq', line:'red', x:798, y:784, d:DR, a:90, open:'1972-11-06',
+    names:{ az:[['1972-11-06','Avrora'],['1992-04-27','Qara Qarayev']], ru:[['1972-11-06','Аврора'],['1992-04-27','Гара Гараев']] } },
+  { id:'neft', line:'red', x:798, y:822, d:DR, a:90, open:'1972-11-06',
+    names:{ az:[['1972-11-06','Neftçilər']], ru:[['1972-11-06','Нефтчиляр']] } },
+  { id:'xd', line:'red', x:798, y:885, d:DR, a:90, open:'1989-04-28',
+    names:{ az:[['1989-04-28','Xalqlar Dostluğu']], ru:[['1989-04-28','Халглар Достлугу']] } },
+  { id:'ehmedli', line:'red', x:798, y:940, d:DR, a:90, open:'1989-04-28',
+    names:{ az:[['1989-04-28','Əhmədli']], ru:[['1989-04-28','Ахмедли']] } },
+  { id:'ha', line:'red', x:798, y:998, d:DR, a:90, open:'2002-12-10',
+    names:{ az:[['2002-12-10','Həzi Aslanov']], ru:[['2002-12-10','Ази Асланов']] },
+    note:{ az:'1-ci xəttin son stansiyası.', ru:'Конечная станция 1-й линии.' } },
+
+  { id:'xetai', line:'green', x:545, y:790, d:DG, a:0, open:'1968-02-22',
+    names:{ az:[['1968-02-22','Şaumyan'],['1990-05-11','Xətai']], ru:[['1968-02-22','Шаумян'],['1990-05-11','Хатаи']] },
+    note:{ az:'2-ci xəttin son stansiyası.', ru:'Конечная станция 2-й линии.' } },
+  { id:'cc', line:'green', x:449, y:840, d:DG, a:90, open:'1993-10-27',
+    names:{ az:[['1993-10-27','Cəfər Cabbarlı']], ru:[['1993-10-27','Джафар Джаббарлы']] },
+    tr:'m28',
+    note:{ az:'II yol üzrə 27.10.1993, I yol üzrə 16.12.2008 açılıb. 28 May stansiyası ilə keçid.', ru:'Открыта по II пути 27.10.1993, по I пути 16.12.2008. Пересадка на станцию 28 Мая.' } },
+  { id:'nizami', line:'green', x:400, y:885, d:DG, a:0, open:'1976-12-31',
+    names:{ az:[['1976-12-31','Nizami']], ru:[['1976-12-31','Низами']] },
+    note:{ az:'Nizami – Elmlər Akademiyası peregonunda keçmiş SSRİ metropolitenləri arasında ən dik qalxma var (62‰).', ru:'На перегоне Низами – Элмляр Академиясы находится самый крутой уклон среди метрополитенов бывшего СССР (62‰).' } },
+  { id:'elmler', line:'green', x:350, y:885, d:DG, a:0, open:'1985-12-31',
+    names:{ az:[['1985-12-31','Elmlər Akademiyası']], ru:[['1985-12-31','Элмляр Академиясы']] },
+    note:{ az:'Nizami – Elmlər Akademiyası peregonunda keçmiş SSRİ metropolitenləri arasında ən dik qalxma var (62‰).', ru:'На перегоне Низами – Элмляр Академиясы находится самый крутой уклон среди метрополитенов бывшего СССР (62‰).' } },
+  { id:'inshaat', line:'green', x:295, y:885, d:DG, a:0, open:'1985-12-31',
+    names:{ az:[['1985-12-31','İnşaatçılar']], ru:[['1985-12-31','Иншаатчылар']] } },
+  { id:'yanvar', line:'green', x:230, y:818, d:DG, a:90, open:'1985-12-31',
+    names:{ az:[['1985-12-31','XI Qızıl Ordu Meydanı'],['1992-04-27','20 Yanvar']], ru:[['1985-12-31','XI Красной Армии'],['1992-04-27','20 Января']] } },
+  { id:'memar', line:'green', x:230, y:765, d:DG, a:90, open:'1985-12-31',
+    names:{ az:[['1985-12-31','Memar Əcəmi']], ru:[['1985-12-31','Мемар Аджеми']] },
+    tr:'memar2',
+    note:{ az:'Memar Əcəmi-2 (3-cü xətt) ilə keçid. 2-ci və 3-cü xətt arasında xidməti birləşdirici yol.', ru:'Пересадка на Мемар Аджеми-2 (3-я линия). Служебная соединительная ветвь между 2-й и 3-й линиями.' } },
+  { id:'nesimi', line:'green', x:290, y:690, d:DG, a:0, open:'2008-10-09',
+    names:{ az:[['2008-10-09','Nəsimi']], ru:[['2008-10-09','Насими']] } },
+  { id:'azadliq', line:'green', x:345, y:690, d:DG, a:0, open:'2009-12-30',
+    names:{ az:[['2009-12-30','Azadlıq prospekti']], ru:[['2009-12-30','Азадлыг проспекти']] },
+    note:{ az:'Davamında «Dərnəgül» TÇ-2 deposuna gedən birləşdirici yol (tikilir).', ru:'Далее соединительная ветвь в строящееся электродепо ТЧ-2 «Дарнагюль».' } },
+  { id:'dernegul', line:'green', x:480, y:690, d:DG, a:0, open:'2011-06-29',
+    names:{ az:[['2011-06-29','Dərnəgül']], ru:[['2011-06-29','Дарнагюль']] },
+    note:{ az:'2-ci xəttin son stansiyası.', ru:'Конечная станция 2-й линии.' } },
+
+  { id:'xocesen', line:'purple', x:60, y:1015, d:DP, a:140, open:'2022-12-23',
+    names:{ az:[['2022-12-23','Xocəsən']], ru:[['2022-12-23','Ходжасан']] },
+    note:{ az:'3-cü xəttin son stansiyası; Xocəsən elektrodeposu (TÇ-3) yanında. Depodan Balacarı d/y stansiyasına birləşdirici yol var.', ru:'Конечная станция 3-й линии рядом с электродепо ТЧ-3 «Ходжасан». Из депо есть ветвь к ж/д станции Баладжары.' } },
+  { id:'avto', line:'purple', x:150, y:777, d:DP, a:0, open:'2016-04-19',
+    names:{ az:[['2016-04-19','Avtovağzal']], ru:[['2016-04-19','Автовокзал']] } },
+  { id:'memar2', line:'purple', x:248, y:777, d:DP, a:0, open:'2016-04-19',
+    names:{ az:[['2016-04-19','Memar Əcəmi-2']], ru:[['2016-04-19','Мемар Аджеми-2']] },
+    tr:'memar',
+    note:{ az:'Memar Əcəmi (2-ci xətt) ilə keçid.', ru:'Пересадка на станцию Мемар Аджеми (2-я линия).' } },
+  { id:'noyabr', line:'purple', x:310, y:777, d:DP, a:0, open:'2021-05-31',
+    names:{ az:[['2021-05-31','8 Noyabr']], ru:[['2021-05-31','8 Ноября']] },
+    note:{ az:'Hazırda 3-cü xəttin son stansiyası. Davamında B-4 stansiyası tikilir.', ru:'Действующая конечная станция 3-й линии. Далее строится станция B-4.' } },
+  { id:'b4', line:'purple', x:352, y:777, d:DP, a:0, build:true, open:'2026-12-31',
+    names:{ az:[['2026-12-31','B-4 (2026)']], ru:[['2026-12-31','B-4 (2026)']] },
+    note:{ az:'Aktiv tikilən stansiya — xəritədə «B-4, 2026» kimi göstərilib.', ru:'Строящаяся станция — на схеме обозначена как «B-4, 2026».' } },
+];
+const SM = Object.fromEntries(ST.map(s => [s.id, s]));
+
+/* ================= ПЕРЕГОНЫ (м) ================= */
+const SEG = [
+  { id:'R1', line:'red', a:'icheri', b:'sahil', len:1251, open:'1967-11-25', p:[[462,990,DR],[462,920,DR]] },
+  { id:'R2', line:'red', a:'sahil', b:'m28', len:963, open:'1967-11-25', p:[[462,920,DR],[463,840,DR]] },
+  { id:'R3', line:'red', a:'m28', b:'genclik', len:2372, open:'1967-11-25', p:[[463,840,DR],[463,770,DR],[466,752,DR],[480,742,DR],[510,742,DR]] },
+  { id:'R4', line:'red', a:'genclik', b:'nariman', len:1660, open:'1967-11-25', p:[[510,742,DR],[595,742,DR]] },
+  { id:'R5', line:'red', a:'nariman', b:'ulduz', len:2328, open:'1970-04-17', p:[[595,742,DR],[675,742,DR]] },
+  { id:'R6', line:'red', a:'ulduz', b:'koroglu', len:2430, open:'1972-11-06', p:[[675,742,DR],[760,742,DR]] },
+  { id:'R7', line:'red', a:'koroglu', b:'qq', len:1950, open:'1972-11-06', p:[[760,742,DR],[780,742,DR],[793,748,DR],[798,760,DR],[798,784,DR]] },
+  { id:'R8', line:'red', a:'qq', b:'neft', len:1117, open:'1972-11-06', p:[[798,784,DR],[798,822,DR]] },
+  { id:'R9', line:'red', a:'neft', b:'xd', len:1663, open:'1989-04-28', p:[[798,822,DR],[798,885,DR]] },
+  { id:'R10', line:'red', a:'xd', b:'ehmedli', len:1398, open:'1989-04-28', p:[[798,885,DR],[798,940,DR]] },
+  { id:'R11', line:'red', a:'ehmedli', b:'ha', len:1360, open:'2002-12-10', p:[[798,940,DR],[798,998,DR]] },
+  { id:'RB', line:'red', a:'nariman', b:'bakmil', len:1400, lenNote:{ az:'1,4 km (açılış cədvəlinə görə)', ru:'1,4 км (по таблице открытий)' }, open:'1970-09-25', p:[[595,742,DR],[615,742,-2.7],[628,736,-1.6],[634,722,-0.5],[635,712,0.05],[636,684,0.05]] },
+
+  { id:'G1', line:'green', a:'cc', b:'xetai', len:2229, open:'1968-02-22', p:[[449,840,DG],[449,812,DG],[455,798,DG],[470,791,DG],[545,790,DG]] },
+  { id:'G2', line:'green', a:'cc', b:'nizami', len:2147, open:'1976-12-31', p:[[449,840,DG],[449,866,DG],[440,880,DG],[425,885,DG],[400,885,DG]] },
+  { id:'G3', line:'green', a:'nizami', b:'elmler', len:1996, open:'1985-12-31', steep:true, p:[[400,885,DG],[350,885,DG]] },
+  { id:'G4', line:'green', a:'elmler', b:'inshaat', len:2389, open:'1985-12-31', p:[[350,885,DG],[295,885,DG]] },
+  { id:'G5', line:'green', a:'inshaat', b:'yanvar', len:1715, open:'1985-12-31', p:[[295,885,DG],[255,885,DG],[238,876,DG],[230,860,DG],[230,818,DG]] },
+  { id:'G6', line:'green', a:'yanvar', b:'memar', len:1044, open:'1985-12-31', p:[[230,818,DG],[230,765,DG]] },
+  { id:'G7', line:'green', a:'memar', b:'nesimi', len:1796, open:'2008-10-09', p:[[230,765,DG],[230,712,DG],[237,697,DG],[252,690,DG],[290,690,DG]] },
+  { id:'G8', line:'green', a:'nesimi', b:'azadliq', len:1990, open:'2009-12-30', p:[[290,690,DG],[345,690,DG]] },
+  { id:'G9', line:'green', a:'azadliq', b:'dernegul', len:1758, open:'2011-06-29', p:[[345,690,DG],[480,690,DG]] },
+
+  { id:'P1', line:'purple', a:'xocesen', b:'avto', len:2400, lenNote:{ az:'2,4 km', ru:'2,4 км' }, open:'2022-12-23', p:[[60,1015,DP],[76,1002,DP],[88,975,DP],[92,950,DP],[92,808,DP],[97,790,DP],[110,779,DP],[150,777,DP]] },
+  { id:'P2', line:'purple', a:'avto', b:'memar2', len:1852, open:'2016-04-19', p:[[150,777,DP],[248,777,DP]] },
+  { id:'P3', line:'purple', a:'memar2', b:'noyabr', len:1258, open:'2021-05-31', p:[[248,777,DP],[310,777,DP]] },
+  { id:'P4', line:'purple', a:'noyabr', b:'b4', len:null, build:true, open:'2026-12-31', p:[[310,777,DP],[352,777,DP]] },
+];
+
+/* ================= ИСТОРИЯ / TARİXÇƏ ================= */
+const HIST = [
+  ['1967',{ az:'Elektrodepo «N. Nərimanov adına» (TÇ-1)', ru:'Электродепо им. Н. Нариманова (ТЧ-1)' },'red'],
+  ['1967-11-25',{ az:'İçərişəhər – N. Nərimanov (6,3 km, 5 stansiya)', ru:'Ичеришехер – Н. Нариманов (6,3 км, 5 станций)' },'red'],
+  ['1968-02-22',{ az:'28 May – Xətai (2,2 km, 1 stansiya)', ru:'28 Мая – Хатаи (2,2 км, 1 станция)' },'green'],
+  ['1970-04-17',{ az:'N. Nərimanov – Ulduz (2,3 km, 1 stansiya)', ru:'Н. Нариманов – Улдуз (2,3 км, 1 станция)' },'red'],
+  ['1970-09-25',{ az:'N. Nərimanov – Bakmil (1,4 km, 1 stansiya)', ru:'Н. Нариманов – Бакмил (1,4 км, 1 станция)' },'red'],
+  ['1972-11-06',{ az:'Ulduz – Neftçilər (4,9 km, 3 stansiya)', ru:'Улдуз – Нефтчиляр (4,9 км, 3 станции)' },'red'],
+  ['1976-12-31',{ az:'28 May – Nizami (2,1 km, 1 stansiya)', ru:'28 Мая – Низами (2,1 км, 1 станция)' },'green'],
+  ['1985-12-31',{ az:'Nizami – Memar Əcəmi (6,4 km, 4 stansiya)', ru:'Низами – Мемар Аджеми (6,4 км, 4 станции)' },'green'],
+  ['1989-04-28',{ az:'Neftçilər – Əhmədli (3 km, 2 stansiya)', ru:'Нефтчиляр – Ахмедли (3 км, 2 станции)' },'red'],
+  ['1993-10-27',{ az:'Cəfər Cabbarlı (yarımstansiya, II yol)', ru:'Джафар Джаббарлы (полустанция, II путь)' },'green'],
+  ['2002-12-10',{ az:'Əhmədli – Həzi Aslanov (1,4 km, 1 stansiya)', ru:'Ахмедли – Ази Асланов (1,4 км, 1 станция)' },'red'],
+  ['2008-10-09',{ az:'Memar Əcəmi – Nəsimi (1,9 km, 1 stansiya)', ru:'Мемар Аджеми – Насими (1,9 км, 1 станция)' },'green'],
+  ['2008-12-16',{ az:'Cəfər Cabbarlı (yarımstansiya, I yol)', ru:'Джафар Джаббарлы (полустанция, I путь)' },'green'],
+  ['2009-12-30',{ az:'Nəsimi – Azadlıq prospekti (1,3 km, 1 stansiya)', ru:'Насими – Азадлыг проспекти (1,3 км, 1 станция)' },'green'],
+  ['2011-06-29',{ az:'Azadlıq prospekti – Dərnəgül (1,6 km, 1 stansiya)', ru:'Азадлыг проспекти – Дарнагюль (1,6 км, 1 станция)' },'green'],
+  ['2016-04-19',{ az:'Avtovağzal – Memar Əcəmi-2 (2,1 km, 1 stansiya)', ru:'Автовокзал – Мемар Аджеми-2 (2,1 км, 1 станция)' },'purple'],
+  ['2021-05-31',{ az:'Memar Əcəmi-2 – 8 Noyabr (1,6 km, 1 stansiya)', ru:'Мемар Аджеми-2 – 8 Ноября (1,6 км, 1 станция)' },'purple'],
+  ['2022-12-23',{ az:'Avtovağzal – Xocəsən (2,4 km, 1 stansiya)', ru:'Автовокзал – Ходжасан (2,4 км, 1 станция)' },'purple'],
+  ['2022-12',{ az:'Xocəsən elektrodeposu', ru:'Электродепо «Ходжасан»' },'purple'],
+];
+const REN = [
+  ['1979-03-28',{ az:'Depo', ru:'Депо' },{ az:'Elektrozavod', ru:'Электрозавод' }],
+  ['1990-05-11',{ az:'Şaumyan', ru:'Шаумян' },{ az:'Xətai', ru:'Хатаи' }],
+  ['1992-04-09',{ az:'28 Aprel', ru:'28 Апреля' },{ az:'28 May', ru:'28 Мая' }],
+  ['1992-04-09',{ az:'26 Bakı Komissarı', ru:'26 Бакинских Комиссаров' },{ az:'Sahil', ru:'Сахиль' }],
+  ['1992-04-27',{ az:'Avrora', ru:'Аврора' },{ az:'Qara Qarayev', ru:'Гара Гараев' }],
+  ['1992-04-27',{ az:'XI Qızıl Ordu Meydanı', ru:'XI Красной Армии' },{ az:'20 Yanvar', ru:'20 Января' }],
+  ['1993-01-01',{ az:'Elektrozavod', ru:'Электрозавод' },{ az:'Bakmil', ru:'Бакмил' }],
+  ['2007-04-25',{ az:'Bakı Soveti', ru:'Баксовет' },{ az:'İçərişəhər', ru:'Ичеришехер' }],
+  ['2011-12-30',{ az:'Məşədi Əzizbəyov', ru:'Мешади Азизбеков' },{ az:'Koroğlu', ru:'Кёроглу' }],
+];
+const M28 = [
+  ['1967 – 1968',
+    { az:'25.11.1967 — Bakı metropoliteninin İçərişəhər – Nəriman Nərimanov sahəsinin açılışı.',
+      ru:'25.11.1967 — открытие участка Бакинского метрополитена Ичеришехер – Нариман Нариманов.' }],
+  ['1968 – 1976',
+    { az:'28 May – Ş. İ. Xətai sahəsinin açılışı.',
+      ru:'Открытие участка 28 Мая – Ш. И. Хатаи.' }],
+  ['1976 – 1979',
+    { az:'Nizami istiqamətində birinci yolun açılışı.',
+      ru:'Открытие первого пути в направлении станции Низами.' }],
+  ['1979 – 1980',
+    { az:'Nizami istiqamətində ikinci yolun açılışı. Birinci yol möhkəmləndirmə işləri üçün 14.04.1979 – 28.04.1980 tarixlərində bağlanıb.',
+      ru:'Открытие второго пути в направлении Низами. Первый путь закрывался на укрепительные работы с 14.04.1979 по 28.04.1980.' }],
+  ['1988 – 1993',
+    { az:'28 May – Ş. İ. Xətai hərəkətinin dayandırılması. Cəfər Cabbarlı stansiyasının və Cəfər Cabbarlı – Ş. İ. Xətai peregonunun tikintisi. 28 May-dan Ş. İ. Xətaiyə qədər köhnə tunelin ikinci yolunun sökülməsi. Mövcud 28 May – Ş. İ. Xətai II yolundan Cəfər Cabbarlı – Ş. İ. Xətai peregonunun I yolu qurulub.',
+      ru:'Прекращение движения на участке 28 Мая – Ш. И. Хатаи. Строительство станции Джафар Джаббарлы и перегона Джафар Джаббарлы – Ш. И. Хатаи. Демонтаж второго пути старого тоннеля от 28 Мая до Ш. И. Хатаи. Из существующего II пути 28 Мая – Ш. И. Хатаи устроен I путь перегона Джафар Джаббарлы – Ш. И. Хатаи.' }],
+  ['1993 – 2008',
+    { az:'27.10.1993 — Cəfər Cabbarlı stansiyasının ikinci yol üzrə açılışı.',
+      ru:'27.10.1993 — открытие станции Джафар Джаббарлы по второму пути.' }],
+  ['2008 – bu gün / н. в.',
+    { az:'16.12.2008 — Cəfər Cabbarlı stansiyasının birinci yol üzrə açılışı.',
+      ru:'16.12.2008 — открытие станции Джафар Джаббарлы по первому пути.' }],
+];
+
+/* ================= ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ================= */
+const trObj = o => (o && typeof o === 'object' && !Array.isArray(o)) ? (o[LANG] ?? o.az ?? '') : (o ?? '');
+const yf = s => { const [Y, M = '7', D = '1'] = s.split('-'); return +Y + ((+M - 1) * 30.5 + (+D)) / 366; };
+const isOpen = (s, Y) => yf(s) <= Y + 0.999;
+const fmtD = s => { const p = s.split('-'); return p.length === 3 ? `${p[2]}.${p[1]}.${p[0]}` : p.length === 2 ? `${p[1]}.${p[0]}` : p[0]; };
+const nameAt = (st, Y) => {
+  const list = st.names[LANG] || st.names.az;
+  let n = list[0][1];
+  for (const [d, nm] of list) if (isOpen(d, Y)) n = nm;
+  return n;
+};
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const pts3 = p => p.map(q => V(q[0], q[1], q[2] ?? 0));
+const mkCurve = pts => new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+function offsetPts(pts, off) {
+  const nrm = (a, b) => { const t = new THREE.Vector3(b.x - a.x, 0, b.z - a.z).normalize(); return new THREE.Vector3(-t.z, 0, t.x); };
+  return pts.map((p, i) => {
+    const pr = pts[i - 1], nx = pts[i + 1];
+    let n;
+    if (pr && nx) { const n1 = nrm(pr, p), n2 = nrm(p, nx); n = n1.clone().add(n2); const l = n.length(); if (l < 1e-6) n = n1; else { n.divideScalar(l); n.multiplyScalar(1 / Math.max(n.dot(n1), 0.5)); } }
+    else n = nx ? nrm(p, nx) : nrm(pr, p);
+    return p.clone().addScaledVector(n, off);
+  });
+}
+function beam(a, b, r, mat) {
+  const len = a.distanceTo(b), g = new THREE.CylinderGeometry(r, r, len, 10);
+  const m = new THREE.Mesh(g, mat);
+  m.position.copy(a).add(b).multiplyScalar(.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+  return m;
+}
+function label(html, cls, pos, parentList) {
+  const el = document.createElement('div'); el.className = cls; el.innerHTML = html;
+  const o = new CSS2DObject(el); o.position.copy(pos); scene.add(o); if (parentList) parentList.push(o); return o;
+}
+
+/* ================= СЦЕНА ================= */
+const host = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+const isMobileView = innerWidth <= 900 || 'ontouchstart' in window;
+renderer.setPixelRatio(Math.min(devicePixelRatio, isMobileView ? 1.5 : 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+host.appendChild(renderer.domElement);
+const lr = new CSS2DRenderer(); lr.setSize(innerWidth, innerHeight);
+Object.assign(lr.domElement.style, { position: 'fixed', inset: '0', pointerEvents: 'none' });
+host.appendChild(lr.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x070c16);
+scene.fog = new THREE.Fog(0x070c16, 90, 190);
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 500);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = .08; controls.maxDistance = 160; controls.minDistance = 3;
+controls.autoRotateSpeed = .6;
+
+scene.add(new THREE.HemisphereLight(0xbcd2ff, 0x1a1208, 0.9));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(30, 60, 25); scene.add(sun);
+const under = new THREE.PointLight(0x6688ff, 40, 80); under.position.set(0, -12, 0); scene.add(under);
+
+/* Поверхность земли */
+const groundG = new THREE.Group(); scene.add(groundG);
+const gplane = new THREE.Mesh(new THREE.PlaneGeometry(96, 78), new THREE.MeshStandardMaterial({ color: 0x1a2a40, transparent: true, opacity: .34, depthWrite: false, side: THREE.DoubleSide, roughness: 1 }));
+gplane.rotation.x = -Math.PI / 2; gplane.position.set(-1.5, 0, -6); groundG.add(gplane);
+const grid = new THREE.GridHelper(96, 48, 0x3a5274, 0x22324a); grid.position.set(-1.5, 0.01, -6);
+grid.material.transparent = true; grid.material.opacity = .45; groundG.add(grid);
+const deepG = new THREE.Group(); scene.add(deepG);
+const slab = new THREE.Mesh(new THREE.PlaneGeometry(96, 78), new THREE.MeshBasicMaterial({ color: 0x0b1423, transparent: true, opacity: .55, depthWrite: false }));
+slab.rotation.x = -Math.PI / 2; slab.position.set(-1.5, -8, -6); deepG.add(slab);
+
+/* ================= ПОСТРОЕНИЕ МОДЕЛИ ================= */
+const segObjs = {}, stObjs = {}, distLbls = [], stLbls = {}, shellMeshes = [], pickables = [];
+const depotSets = { tc1: { objs: [], from: 1967 }, tc2: { objs: [], from: 2025, build: true }, tc3: { objs: [], from: 2022 } };
+const misc = [];
+
+const trackMat = {}, shellMat = {}, stMat = {};
+for (const k in LINES) {
+  const c = new THREE.Color(LINES[k].hex);
+  trackMat[k] = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .55, metalness: .3, roughness: .4 });
+  shellMat[k] = new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: .14, depthWrite: false, roughness: .8, side: THREE.DoubleSide });
+  stMat[k] = new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: .26, depthWrite: false, emissive: c, emissiveIntensity: .25 });
+}
+const buildTrack = new THREE.MeshStandardMaterial({ color: 0x9aa3b2, transparent: true, opacity: .55 });
+const buildShell = new THREE.MeshBasicMaterial({ color: 0xb9c2d0, wireframe: true, transparent: true, opacity: .25 });
+const platMat = new THREE.MeshStandardMaterial({ color: 0xdfe5ee, roughness: .6, metalness: .1 });
+const edgeMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .35 });
+
+function fmtSegDist(s) {
+  if (s.build) return T('underConstr');
+  return s.lenNote ? trObj(s.lenNote) : (s.len + (LANG === 'ru' ? ' м' : ' m'));
+}
+
+for (const s of SEG) {
+  const g = new THREE.Group(); scene.add(g);
+  const P = pts3(s.p), curve = mkCurve(P), L = curve.getLength();
+  const n = Math.max(12, Math.round(L * 6));
+  for (const off of [-0.2, 0.2]) {
+    const c = mkCurve(offsetPts(P, off));
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(c, n, .055, 6, false), s.build ? buildTrack : trackMat[s.line]));
+  }
+  const shell = new THREE.Mesh(new THREE.TubeGeometry(curve, n, .46, 14, false), s.build ? buildShell : shellMat[s.line]);
+  shell.userData.seg = s; g.add(shell); shellMeshes.push(shell);
+  segObjs[s.id] = { g, shell, curve };
+  if (s.len || s.build) {
+    const mp = curve.getPointAt(.5);
+    const o = label('', 'dst' + (s.steep ? ' warn' : ''), mp.clone().add(new THREE.Vector3(0, .75, 0)), distLbls);
+    o.userData.seg = s;
+  }
+}
+
+/* Станции */
+for (const st of ST) {
+  const g = new THREE.Group(); scene.add(g);
+  const p = V(st.x, st.y, st.d); g.position.copy(p);
+  const a = st.a * Math.PI / 180; g.rotation.y = Math.PI / 2 - a;
+  const mat = st.build ? buildShell : stMat[st.line];
+  const plat = new THREE.Mesh(new THREE.BoxGeometry(.3, .1, 2.2), st.build ? buildTrack : platMat); plat.position.y = -.05; g.add(plat);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(.31, .02, 2.2), trackMat[st.line]); stripe.position.y = .01; g.add(stripe);
+  const hallG = new THREE.BoxGeometry(1.05, .75, 2.7);
+  const hall = new THREE.Mesh(hallG, mat); hall.position.y = .25; g.add(hall);
+  const ed = new THREE.LineSegments(new THREE.EdgesGeometry(hallG), edgeMat); ed.position.y = .25; g.add(ed);
+  hall.userData.st = st.id; plat.userData.st = st.id; pickables.push(hall, plat);
+  if (st.ground) {
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.3, .06, 2.9), trackMat[st.line]); roof.position.y = .85; g.add(roof);
+  } else {
+    const depth = -st.d, z0 = 1.35, z1 = z0 + depth * 0.85;
+    const esc1 = beam(new THREE.Vector3(0, .35, z0), new THREE.Vector3(0, depth - .05, z1), .09, new THREE.MeshStandardMaterial({ color: 0x9fb2cc, transparent: true, opacity: .55 }));
+    g.add(esc1);
+    const vest = new THREE.Mesh(new THREE.BoxGeometry(.75, .32, .55), new THREE.MeshStandardMaterial({ color: 0xcfd8e6, roughness: .5 }));
+    vest.position.set(0, depth + .16, z1 + .2); g.add(vest);
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(.13, .13, .08, 16), trackMat[st.line]); lamp.position.set(0, depth + .37, z1 + .2); g.add(lamp);
+    vest.userData.st = st.id; pickables.push(vest);
+  }
+  stObjs[st.id] = { g, p };
+  const lp = new THREE.Vector3(p.x, Math.max(p.y, 0) + 1.1, p.z);
+  const o = label('', 'lbl' + (st.build ? ' bld' : ''), lp);
+  o.element.style.setProperty('--c', LINES[st.line].css);
+  o.element.addEventListener('click', e => { e.stopPropagation(); select(st.id, true); });
+  stLbls[st.id] = o;
+}
+
+/* Переходы */
+function transfer(a, b, from) {
+  const A = V(SM[a].x, SM[a].y, SM[a].d + .15), B = V(SM[b].x, SM[b].y, SM[b].d + .15);
+  const m = beam(A, B, .12, new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: .5, transparent: true, opacity: .75 }));
+  scene.add(m); misc.push({ obj: m, from });
+  const o = label('', 'sm', A.clone().add(B).multiplyScalar(.5).add(new THREE.Vector3(0, .6, 0)));
+  misc.push({ obj: o, from, lbl: true, textKey: 'transferLbl' });
+}
+transfer('m28', 'cc', 1993);
+transfer('memar', 'memar2', 2016);
+
+/* Служебные соединительные ветви */
+function service(p, from, col = 0xffd23f, build = false) {
+  const c = mkCurve(pts3(p));
+  const m = new THREE.Mesh(new THREE.TubeGeometry(c, 40, .045, 6, false), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .4, transparent: true, opacity: build ? .45 : .9 }));
+  scene.add(m); misc.push({ obj: m, from, build });
+  return c;
+}
+service([[463,828,DR],[458,822,DR],[452,818,DG],[449,824,DG]], 1968);
+const svc2 = service([[230,792,DG],[236,786,-4.2],[244,780,DP],[252,777,DP]], 2016);
+{ const o = label('', 'sm', svc2.getPointAt(.5).add(new THREE.Vector3(-1.4, .5, 0))); misc.push({ obj: o, from: 2016, lbl: true, textKey: 'serviceLbl' }); }
+
+/* Номера линий */
+function lineBadge(line, x, y, d, from, build) {
+  const o = label(String(LINES[line].no), 'lnb', V(x, y, Math.max(d, 0) + 1.9));
+  o.element.style.background = LINES[line].css; misc.push({ obj: o, from, lbl: true, build });
+}
+lineBadge('red', 462, 1010, 0, 1967); lineBadge('red', 798, 1018, 0, 2002);
+lineBadge('green', 575, 790, 0, 1968); lineBadge('green', 500, 690, 0, 2011);
+lineBadge('purple', 372, 777, 0, 2021); lineBadge('purple', 40, 1015, 0, 2022);
+
+/* Подпись уклона 62‰ */
+{ const o = label('', 'sm', V(375, 905, 0.4)); o.element.style.color = '#ffd23f'; misc.push({ obj: o, from: 1985, lbl: true, textKey: 'steepNote' }); }
+
+const dynamicLabels = [];
+function regLabel(obj, render) { dynamicLabels.push({ obj, render }); }
+/* Исторический тоннель Низами -> 28 Мая (вместо Джафар Джаббарлы при вилочном движении) */
+const nizamiTo28Pts = pts3([[400,885,DG],[425,885,DG],[442,876,DG],[456,858,DR],[463,840,DR]]);
+const nizamiTo28Curve = mkCurve(nizamiTo28Pts);
+const histTunnelMat = new THREE.MeshStandardMaterial({ color: 0x00d4ff, emissive: 0x00a8cc, emissiveIntensity: .65, metalness: .35, roughness: .3 });
+const histTunnelShellMat = new THREE.MeshStandardMaterial({ color: 0x00d4ff, transparent: true, opacity: .22, depthWrite: false, roughness: .7, side: THREE.DoubleSide });
+const nizamiTo28Group = new THREE.Group();
+for (const off of [-0.2, 0.2]) {
+  const c = mkCurve(offsetPts(nizamiTo28Pts, off));
+  nizamiTo28Group.add(new THREE.Mesh(new THREE.TubeGeometry(c, 48, .06, 6, false), histTunnelMat));
+}
+const nizamiTo28Shell = new THREE.Mesh(new THREE.TubeGeometry(nizamiTo28Curve, 48, .46, 14, false), histTunnelShellMat);
+nizamiTo28Group.add(nizamiTo28Shell);
+scene.add(nizamiTo28Group);
+const nizamiTo28Lbl = label('', 'sm', nizamiTo28Curve.getPointAt(.5).add(new THREE.Vector3(0, .85, 0)));
+nizamiTo28Lbl.element.style.color = '#38e8ff';
+nizamiTo28Lbl.element.style.borderColor = 'rgba(0,212,255,.55)';
+regLabel(nizamiTo28Lbl, () => {
+  nizamiTo28Lbl.element.textContent = LANG === 'ru'
+    ? 'Тоннель Низами → 28 Мая (до разделения)'
+    : 'Nizami → 28 May tuneli (bölünmədən əvvəl)';
+});
+
+/* ================= ДЕПО ================= */
+
+function polyFill(poly, color, opacity, set) {
+  const sh = new THREE.Shape(poly.map(([x, y]) => { const v = V(x, y); return new THREE.Vector2(v.x, -v.z); }));
+  const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide }));
+  m.rotation.x = -Math.PI / 2; m.position.y = .03; scene.add(m); set.push(m);
+  const lp = poly.map(([x, y]) => V(x, y, .06)); lp.push(lp[0].clone());
+  const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(lp), new THREE.LineBasicMaterial({ color, linewidth: 2 }));
+  scene.add(ln); set.push(ln);
+}
+function yard(pathList, set, col = 0xc9d1dc, r = .035, op = 1) {
+  const mat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .25, transparent: op < 1, opacity: op });
+  for (const p of pathList) { const c = mkCurve(pts3(p)); const m = new THREE.Mesh(new THREE.TubeGeometry(c, 30, r, 5, false), mat); scene.add(m); set.push(m); }
+}
+function bldg(x0, y0, x1, y1, h, color, set, op = .22) {
+  const a = V(x0, y0), b = V(x1, y1), w = Math.abs(b.x - a.x), d = Math.abs(b.z - a.z);
+  const g = new THREE.BoxGeometry(w, h, d);
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, transparent: true, opacity: op, depthWrite: false }));
+  m.position.set((a.x + b.x) / 2, h / 2, (a.z + b.z) / 2); scene.add(m); set.push(m);
+  const e = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color, transparent: true, opacity: .8 })); e.position.copy(m.position); scene.add(e); set.push(e);
+  return m;
+}
+function portal(x, y, set, col = 0x8fa3bf) {
+  const t = new THREE.Mesh(new THREE.TorusGeometry(.55, .1, 8, 18, Math.PI), new THREE.MeshStandardMaterial({ color: col }));
+  const p = V(x, y, 0); t.position.copy(p); scene.add(t); set.push(t);
+  return t;
+}
+function railLink(p, textKey, set, lp) {
+  const c = mkCurve(pts3(p));
+  const geo = new THREE.BufferGeometry().setFromPoints(c.getPoints(60));
+  const ln = new THREE.Line(geo, new THREE.LineDashedMaterial({ color: 0x4fb3ff, dashSize: .5, gapSize: .3 })); ln.computeLineDistances();
+  scene.add(ln); set.push(ln);
+  const end = c.getPointAt(1), tan = c.getTangentAt(1);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(.3, .8, 12), new THREE.MeshBasicMaterial({ color: 0x4fb3ff }));
+  cone.position.copy(end); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tan); scene.add(cone); set.push(cone);
+  const o = label('', 'sm b', lp || end.clone().add(new THREE.Vector3(0, .8, 0)));
+  set.push(o);
+  regLabel(o, () => { o.element.textContent = T(textKey); });
+}
+
+/* ТЧ-1 им. Н. Нариманова */
+{
+  const S1 = depotSets.tc1.objs;
+  polyFill([[478,456],[634,456],[634,724],[612,724],[478,580]], 0xd8262a, .08, S1);
+  const nums = [2,3,6,9,12,13,17,18,22,23,27,28,32];
+  const yardP = nums.map((n, i) => { const x = 492 + i * 10.6; return [[634,680,.05],[628,640,.05],[x + (628 - x) * .35, 560,.05],[x,510,.05],[x,464,.05]]; });
+  yard(yardP, S1);
+  nums.forEach((n, i) => S1.push(label(String(n), 'num', V(492 + i * 10.6, 468, 1.25))));
+  bldg(486, 462, 630, 506, 1.1, 0xe6eef8, S1);
+  const moto = bldg(583, 556, 600, 600, .7, 0x5aa0ff, S1, .35);
+  const oMoto = label('', 'sm', moto.position.clone().add(new THREE.Vector3(0, 1, 0))); S1.push(oMoto); regLabel(oMoto, () => { oMoto.element.textContent = T('motoDepot'); });
+  const tt = new THREE.Mesh(new THREE.CylinderGeometry(.75, .75, .12, 28), new THREE.MeshStandardMaterial({ color: 0xc0392b }));
+  tt.position.copy(V(611, 563, .08)); scene.add(tt); S1.push(tt);
+  const oTt = label('', 'sm', V(611, 563, 1)); S1.push(oTt); regLabel(oTt, () => { oTt.element.textContent = T('turntable'); });
+  for (const [x, y] of [[520,588],[548,570]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(2.2, .35, 1.1), new THREE.MeshStandardMaterial({ color: 0x3f7cff, transparent: true, opacity: .6 })); b.position.copy(V(x, y, .18)); b.rotation.y = .6; scene.add(b); S1.push(b); }
+  const oFac = label('', 'sm', V(532, 585, .9)); S1.push(oFac); regLabel(oFac, () => { oFac.element.textContent = T('depotFac'); });
+  yard([[[598,640,.05],[560,620,.05],[520,600,.05]],[[612,700,.05],[575,660,.05],[530,630,.05]]], S1, 0xe8d24a, .03);
+  const oUn = label('', 'sm', V(540, 640, .8)); S1.push(oUn); regLabel(oUn, () => { oUn.element.textContent = T('unelecTrack'); });
+  portal(635, 714, S1);
+  railLink([[628,520,.05],[640,470,.05],[620,428,.05],[596,424,.05]], 'toKeshla', S1);
+  const oDep1 = label('', 'dep', V(556, 450, 2.2)); S1.push(oDep1);
+  regLabel(oDep1, () => { oDep1.element.innerHTML = `${esc(T('tc1Title'))}<small>${esc(T('tc1Sub'))}</small>`; });
+}
+/* ТЧ-2 «Дарнагюль» — строится */
+{
+  const S2 = depotSets.tc2.objs;
+  polyFill([[305,392],[445,392],[445,455],[425,482],[425,665],[345,665],[345,482],[305,455]], 0x9aa3b2, .07, S2);
+  const yp = []; for (let i = 0; i < 10; i++) { const x = 322 + i * 12.5; yp.push([[390,688,-.3],[390,662,.05],[390,600,.05],[x + (390 - x) * .5, 480,.05],[x,440,.05],[x,398,.05]]); }
+  yard(yp, S2, 0xb7e07a, .03, .7);
+  bldg(316, 396, 438, 438, 1.1, 0xaab3c2, S2, .14);
+  bldg(358, 495, 372, 530, .6, 0xaab3c2, S2, .2);
+  const oMoto2 = label('', 'sm', V(365, 512, 1)); S2.push(oMoto2); regLabel(oMoto2, () => { oMoto2.element.textContent = T('motoShort'); });
+  portal(390, 664, S2, 0x9aa3b2);
+  const oDep2 = label('', 'dep g', V(375, 385, 2.2)); S2.push(oDep2);
+  regLabel(oDep2, () => { oDep2.element.innerHTML = `${esc(T('tc2Title'))}<small>${esc(T('tc2Sub'))}</small>`; });
+}
+/* ТЧ-3 «Ходжасан» */
+{
+  const S3 = depotSets.tc3.objs;
+  polyFill([[75,843],[138,843],[138,1042],[5,1042],[5,1012],[75,945]], 0x9b3fb5, .09, S3);
+  const yp = []; for (let i = 0; i < 5; i++) { const x = 104 + i * 6.5; yp.push([[92,850,-1.2],[97,872,.05],[x,905,.05],[x,1032,.05]]); }
+  yard(yp, S3);
+  bldg(112, 905, 132, 960, .9, 0xe6eef8, S3, .2);
+  const oMoto3 = label('', 'sm', V(122, 932, 1.3)); S3.push(oMoto3); regLabel(oMoto3, () => { oMoto3.element.textContent = T('motoDepot'); });
+  const loop = new THREE.Mesh(new THREE.TorusGeometry(1.6, .04, 6, 48), new THREE.MeshStandardMaterial({ color: 0xe8d24a, emissive: 0xe8d24a, emissiveIntensity: .3 }));
+  loop.rotation.x = Math.PI / 2; loop.scale.set(1, 1.6, 1); loop.position.copy(V(88, 1000, .06)); scene.add(loop); S3.push(loop);
+  const oLoop = label('', 'sm', V(86, 1000, .9)); S3.push(oLoop); regLabel(oLoop, () => { oLoop.element.textContent = T('turnLoop'); });
+  portal(96, 872, S3);
+  railLink([[134,995,.05],[150,982,.05],[168,972,.05]], 'toBalajari', S3, V(185, 968, .9));
+  const oDep3 = label('', 'dep p', V(70, 1055, 2.2)); S3.push(oDep3);
+  regLabel(oDep3, () => { oDep3.element.innerHTML = `${esc(T('tc3Title'))}<small>${esc(T('tc3Sub'))}</small>`; });
+}
+
+/* ================= ПОЕЗДА ================= */
+let splitMode = 'after';
+function getRoutesForMode() {
+  if (splitMode === 'before') {
+    return [
+      { line: 'red', segs: ['R1','R2','R3','R4','R5','R6','R7','R8','R9','R10','R11'] },
+      { line: 'red', segs: ['RB'], n: 1 },
+      { line: 'green', segs: ['R1','R2','G1'], n: 2 },
+      { line: 'green', segs: ['G9r','G8r','G7r','G6r','G5r','G4r','G3r','G2r'] },
+      { line: 'purple', segs: ['P1','P2','P3'] },
+    ];
+  }
+  return [
+    { line: 'red', segs: ['R1','R2','R3','R4','R5','R6','R7','R8','R9','R10','R11'] },
+    { line: 'red', segs: ['RB'], n: 1 },
+    { line: 'green', segs: ['G9r','G8r','G7r','G6r','G5r','G4r','G3r','G2r','G1'] },
+    { line: 'purple', segs: ['P1','P2','P3'] },
+  ];
+}
+const trainsG = new THREE.Group(); scene.add(trainsG);
+let trains = [];
+const CAR = .34, GAP = .05, NCAR = 5;
+const carGeo = new THREE.BoxGeometry(.2, .17, CAR), stripeGeo = new THREE.BoxGeometry(.205, .04, CAR);
+const bodyMat = new THREE.MeshStandardMaterial({ color: 0xe9eef5, metalness: .4, roughness: .35 });
+const headMat = new THREE.MeshBasicMaterial({ color: 0xfff3b0 });
+function buildTrains(Y) {
+  trains.forEach(t => trainsG.remove(t.g)); trains = [];
+  for (const r of getRoutesForMode()) {
+    let P = [];
+    const stIds = new Set();
+    for (const k of r.segs) {
+      const rev = k.endsWith('r'), s = SEG.find(q => q.id === (rev ? k.slice(0, -1) : k));
+      if (!isOpen(s.open, Y)) continue;
+      stIds.add(s.a); stIds.add(s.b);
+      let p = pts3(s.p); if (rev) p = p.reverse();
+      if (P.length && P[P.length - 1].distanceTo(p[0]) < .01) p.shift();
+      P = P.concat(p);
+    }
+    if (P.length < 2) continue;
+    const cA = mkCurve(offsetPts(P, .2)), cB = mkCurve(offsetPts(P, -.2)), cc = mkCurve(P), L = cc.getLength();
+    const samp = cc.getSpacedPoints(800);
+    const stops = [...stIds].filter(id => isOpen(SM[id].open, Y) && !SM[id].build).map(id => {
+      const sp = stObjs[id].p; let bi = 0, bd = 1e9; samp.forEach((q, i) => { const d = q.distanceTo(sp); if (d < bd) { bd = d; bi = i; } }); return bi / 800;
+    }).sort((a, b) => a - b);
+    const n = r.n || Math.max(1, Math.round(L / 14));
+    for (let i = 0; i < n * 2; i++) {
+      const g = new THREE.Group(); trainsG.add(g);
+      const cars = [];
+      const sm = trackMat[r.line];
+      for (let k = 0; k < NCAR; k++) {
+        const c = new THREE.Group(); c.add(new THREE.Mesh(carGeo, bodyMat));
+        const s1 = new THREE.Mesh(stripeGeo, sm); s1.position.y = -.02; c.add(s1);
+        if (k === 0) { const h = new THREE.Mesh(new THREE.BoxGeometry(.14, .05, .02), headMat); h.position.set(0, .02, CAR / 2 + .01); c.add(h); }
+        g.add(c); cars.push(c);
+      }
+      const dir = i % 2 ? -1 : 1;
+      trains.push({ g, cars, cA, cB, L, stops, dir, u: ((i >> 1) + (dir < 0 ? .5 : 0)) / n % 1, dwell: 0, last: -1 });
+    }
+  }
+}
+const _t = new THREE.Vector3();
+function updTrains(dt) {
+  for (const t of trains) {
+    if (t.dwell > 0) t.dwell -= dt;
+    else {
+      const old = t.u; t.u += t.dir * 2.4 * dt / t.L;
+      for (const s of t.stops) {
+        if (s !== t.last && ((t.dir > 0 && old < s && t.u >= s) || (t.dir < 0 && old > s && t.u <= s))) { t.u = s; t.dwell = .9; t.last = s; break; }
+      }
+      if (t.u >= 1) { t.u = 1; t.dir = -1; t.dwell = 1.6; t.last = 1; }
+      if (t.u <= 0) { t.u = 0; t.dir = 1; t.dwell = 1.6; t.last = 0; }
+    }
+    const c = t.dir > 0 ? t.cA : t.cB;
+    t.cars.forEach((car, k) => {
+      const uk = THREE.MathUtils.clamp(t.u - t.dir * k * (CAR + GAP) / t.L, 0, 1);
+      c.getPointAt(uk, car.position); c.getTangentAt(uk, _t);
+      if (t.dir < 0) _t.negate();
+      car.lookAt(_t.add(car.position)); car.position.y += .1;
+    });
+  }
+}
+
+/* ================= СОСТОЯНИЕ И ИНТЕРФЕЙС ================= */
+let YEAR = 2026, selId = null;
+const $ = id => document.getElementById(id);
+const opt = () => ({ ground: $('tGround').checked, tunnel: $('tTunnel').checked, trains: $('tTrains').checked, dist: $('tDist').checked, labels: $('tLabels').checked, depot: $('tDepot').checked, build: $('tBuild').checked });
+const buildOn = Y => Y >= 2025;
+
+function syncBarStates() {
+  $('btnToggleTools').classList.toggle('active', !$('tools').classList.contains('hidden'));
+  $('btnTogglePanel').classList.toggle('active', !$('panel').classList.contains('hidden'));
+  $('btnToggleTl').classList.toggle('active', !$('timelineBar').classList.contains('hidden'));
+}
+
+function applyChrome() {
+  document.documentElement.lang = LANG;
+  document.title = T('docTitle');
+  $('appTitle').textContent = T('appTitle');
+  $('appSub').textContent = T('appSub');
+  $('btnToggleTools').textContent = T('btnTools');
+  $('btnTogglePanel').textContent = T('btnPanel');
+  $('btnToggleTl').textContent = T('btnTl');
+  $('lblShow').textContent = T('show');
+  $('tGroundTxt').textContent = T('tGround');
+  $('tTunnelTxt').textContent = T('tTunnel');
+  $('tTrainsTxt').textContent = T('tTrains');
+  $('tDistTxt').textContent = T('tDist');
+  $('tLabelsTxt').textContent = T('tLabels');
+  $('tDepotTxt').textContent = T('tDepot');
+  $('tBuildTxt').textContent = T('tBuild');
+  $('tRotateTxt').textContent = T('tRotate');
+  $('lblCam').textContent = T('cam');
+  $('btnClosePanel').title = T('infoClose');
+
+  const viewKeys = ['all','top','side','m28','tc1','tc2','l3'];
+  $('camBtns').innerHTML = viewKeys.map(k => `<button type="button" data-v="${k}">${esc(I18N[LANG].views[k])}</button>`).join('');
+  $('camBtns').querySelectorAll('button').forEach(b => b.onclick = () => view(b.dataset.v));
+
+  const tabKeys = ['st','hist','ren','m28','leg'];
+  $('tabs').innerHTML = tabKeys.map(k => `<button type="button" data-t="${k}" class="${tab === k ? 'on' : ''}">${esc(I18N[LANG].tabs[k])}</button>`).join('');
+  $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => {
+    tab = b.dataset.t;
+    $('panel').classList.remove('minimized');
+    $('btnMinPanel').textContent = '—';
+    $('tabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    renderTab();
+    $('pbody').scrollTop = 0;
+  });
+
+  for (const dl of dynamicLabels) dl.render();
+  for (const m of misc) {
+    if (m.lbl && m.textKey) m.obj.element.textContent = T(m.textKey);
+  }
+  for (const l of distLbls) {
+    const s = l.userData.seg;
+    l.element.innerHTML = esc(fmtSegDist(s)) + (s.steep ? ' · 62‰' : '');
+  }
+}
+
+function setSplitMode(mode) {
+  splitMode = mode === 'before' ? 'before' : 'after';
+  apply();
+  if (tab === 'm28') renderTab();
+}
+function apply() {
+  const o = opt(), Y = YEAR;
+  groundG.visible = o.ground; trainsG.visible = o.trains;
+  for (const s of SEG) {
+    const preSplitFork = splitMode === 'before' && s.id === 'G1' && Y >= 1968;
+    const hideG2InBefore = splitMode === 'before' && s.id === 'G2' && Y >= 1976;
+    const vis = hideG2InBefore ? false : (preSplitFork ? true : (s.build ? (o.build && buildOn(Y)) : isOpen(s.open, Y)));
+    segObjs[s.id].g.visible = vis; segObjs[s.id].shell.visible = vis && (o.tunnel || s.build);
+  }
+  for (const l of distLbls) { const s = l.userData.seg; l.visible = o.dist && (s.build ? (o.build && buildOn(Y)) : isOpen(s.open, Y)); }
+  for (const st of ST) {
+    const hideCcInBefore = splitMode === 'before' && st.id === 'cc';
+    const vis = hideCcInBefore ? false : (st.build ? (o.build && buildOn(Y)) : isOpen(st.open, Y));
+    stObjs[st.id].g.visible = vis;
+    const L = stLbls[st.id]; L.visible = vis && o.labels;
+    L.element.textContent = nameAt(st, Y);
+    L.element.classList.toggle('sel', st.id === selId);
+  }
+  for (const k in depotSets) { const d = depotSets[k]; const vis = o.depot && Y >= d.from && (!d.build || o.build); d.objs.forEach(x => x.visible = vis); }
+  for (const m of misc) m.obj.visible = Y >= m.from && (!m.build || o.build) && (!m.lbl || o.labels || m.obj.element?.className !== 'lnb');
+  const showHistNizami28 = splitMode === 'before' && Y >= 1976;
+  nizamiTo28Group.visible = showHistNizami28;
+  nizamiTo28Shell.visible = showHistNizami28 && o.tunnel;
+  nizamiTo28Lbl.visible = showHistNizami28 && o.labels;
+  buildTrains(Y);
+  stats(); listStations(); evLine();
+  if (selId) { if (stObjs[selId].g.visible) showInfo(selId); else closeInfo(); }
+}
+
+function stats() {
+  const Y = YEAR;
+  const n = ST.filter(s => !s.build && isOpen(s.open, Y)).length;
+  const len = SEG.filter(s => !s.build && s.len && isOpen(s.open, Y)).reduce((a, s) => a + s.len, 0);
+  const lines = new Set(SEG.filter(s => !s.build && isOpen(s.open, Y)).map(s => s.line)).size;
+  const depots = 1 + (Y >= 2022 ? 1 : 0);
+  const kmUnit = LANG === 'ru' ? ' км' : ' km';
+  $('stats').innerHTML = [
+    [n, T('statStations')],
+    [(len / 1000).toFixed(1).replace('.', ',') + kmUnit, T('statLen')],
+    [lines, T('statLines')],
+    [depots, T('statDepots')]
+  ].map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
+  $('yrTxt').innerHTML = `${Y}<small>${esc(T('yrSub'))}</small>`;
+}
+function evLine() {
+  const Y = String(YEAR);
+  const a = HIST.filter(h => h[0].startsWith(Y)).map(h => trObj(h[1]));
+  const b = REN.filter(r => r[0].startsWith(Y)).map(r => `${trObj(r[1])} → ${trObj(r[2])}`);
+  const all = [...a, ...b];
+  $('evs').textContent = all.length ? YEAR + ': ' + all.join(' · ') : YEAR + ': ' + T('noEv');
+}
+
+/* ================= ВКЛАДКИ ПАНЕЛИ ================= */
+let tab = 'st';
+function listStations() {
+  if (tab === 'st') {
+    const prevScroll = $('pbody').scrollTop;
+    renderTab();
+    $('pbody').scrollTop = prevScroll;
+  }
+}
+function renderTab() {
+  const B = $('pbody');
+  if (tab === 'st') {
+    const orderMap = {
+      red: ['icheri','sahil','m28','genclik','nariman','bakmil','ulduz','koroglu','qq','neft','xd','ehmedli','ha'],
+      green: ['xetai','cc','nizami','elmler','inshaat','yanvar','memar','nesimi','azadliq','dernegul'],
+      purple: ['xocesen','avto','memar2','noyabr','b4']
+    };
+    B.innerHTML = Object.keys(LINES).map(k => {
+      return `<h3 style="color:${LINES[k].css}">${esc(lineName(k))}</h3>` + orderMap[k].map(id => {
+        const s = SM[id], on = s.build ? buildOn(YEAR) : isOpen(s.open, YEAR);
+        return `<div class="st${on ? '' : ' off'}" data-id="${id}" tabindex="0"><i style="background:${LINES[k].css}"></i>${esc(nameAt(s, YEAR))}<small>${s.build ? esc(T('underConstr')) : fmtD(s.open)}</small></div>`;
+      }).join('');
+    }).join('') + `<p style="margin-top:12px">${esc(T('stHint'))}</p>`;
+    B.querySelectorAll('.st').forEach(el => {
+      const f = () => {
+        const id = el.dataset.id, s = SM[id];
+        if (!(s.build ? buildOn(YEAR) : isOpen(s.open, YEAR))) setYear(s.build ? 2026 : +s.open.slice(0, 4));
+        select(id, true);
+      };
+      el.onclick = f;
+      el.onkeydown = e => { if (e.key === 'Enter') f(); };
+    });
+  } else if (tab === 'hist') {
+    B.innerHTML = `<h3>${esc(T('histTitle'))}</h3><p>${esc(T('histHint'))}</p>` +
+      HIST.map(h => `<div class="ev" style="--c:${LINES[h[2]].css}" data-y="${h[0].slice(0, 4)}"><b>${fmtD(h[0])}</b><span>${esc(trObj(h[1]))}</span></div>`).join('') +
+      `<h3>${esc(T('activeBuild'))}</h3><div class="ev" style="--c:#9aa3b2" data-y="2026"><b>2026</b><span>${esc(T('activeBuild1'))}</span></div><div class="ev" style="--c:#9aa3b2" data-y="2026"><b>${esc(T('underConstr'))}</b><span>${esc(T('activeBuild2'))}</span></div>`;
+    B.querySelectorAll('.ev').forEach(el => el.onclick = () => setYear(+el.dataset.y));
+  } else if (tab === 'ren') {
+    B.innerHTML = `<h3>${esc(T('renTitle'))}</h3><p>${esc(T('renHint'))}</p>` +
+      REN.map(r => `<div class="ren"><b>${fmtD(r[0])}</b><span><s>${esc(trObj(r[1]))}</s> → ${esc(trObj(r[2]))}</span></div>`).join('');
+  } else if (tab === 'm28') {
+    const modeNote = splitMode === 'before' ? T('splitBeforeDesc') : T('splitAfterDesc');
+    B.innerHTML = `<h3>${esc(T('m28Title'))}</h3>
+      <div class="split-switch" role="group" aria-label="Split mode">
+        <button type="button" class="split-btn${splitMode === 'before' ? ' on' : ''}" id="btnSplitBefore">${esc(T('splitBeforeBtn'))}</button>
+        <button type="button" class="split-btn${splitMode === 'after' ? ' on' : ''}" id="btnSplitAfter">${esc(T('splitAfterBtn'))}</button>
+      </div>
+      <div class="fact" style="margin:8px 0"><b>${esc(T('splitMoveTitle'))}:</b> ${esc(modeNote)}</div>
+      <p><button type="button" class="vbtn" id="go28" style="background:rgba(255,210,63,.18);border:1px solid #ffd23f;border-radius:8px;padding:8px 12px;cursor:pointer">${esc(T('m28Btn'))}</button></p>` +
+      M28.map(m => `<div class="per"><b>${esc(m[0])}</b><p>${esc(trObj(m[1]))}</p></div>`).join('');
+    $('go28').onclick = () => view('m28');
+    $('btnSplitBefore').onclick = () => setSplitMode('before');
+    $('btnSplitAfter').onclick = () => setSplitMode('after');
+  } else {
+    const ln = (c, d = '', w = 3) => `<line x1="2" y1="11" x2="40" y2="11" stroke="${c}" stroke-width="${w}" ${d}/>`;
+    const items = LANG === 'ru' ? [
+      [`<rect x="12" y="2" width="18" height="18" rx="3" fill="#e8352e"/><text x="21" y="16" fill="#fff" font-size="12" text-anchor="middle" font-weight="700">1</text>`, 'Номер линии'],
+      [ln('#e8352e'), 'Главные пути (I и II пути) — на каждой линии два параллельных пути'],
+      [`<rect x="4" y="3" width="34" height="16" rx="2" fill="#e8352e55" stroke="#fff6"/>`, 'Зал станции (подземный), платформа и эскалаторный наклон'],
+      [`<rect x="12" y="6" width="18" height="10" fill="#cfd8e6"/><circle cx="21" cy="5" r="3" fill="#22a750"/>`, 'Наземный вестибюль (выход)'],
+      [ln('#ffffff', '', 4), 'Межстанционный пешеходный переход'],
+      [ln('#ffd23f'), 'Служебная соединительная ветвь (в депо или на другую линию)'],
+      [`<text x="21" y="15" fill="#9fd0ff" font-size="11" text-anchor="middle">1660</text>`, 'Длина перегона в метрах'],
+      [ln('#c9d1dc', '', 2), 'Съезды, оборотные и отстойные пути, электрифицированные пути в депо'],
+      [ln('#e8d24a', '', 2), 'Неэлектрифицированные пути'],
+      [ln('#b7e07a', '', 2), 'Строящиеся пути в депо'],
+      [ln('#4fb3ff', 'stroke-dasharray="4 3"', 2), 'Соединительная ветвь к железной дороге'],
+      [`<path d="M8 20 A13 13 0 0 1 34 20" fill="none" stroke="#8fa3bf" stroke-width="3"/>`, 'Портал тоннеля'],
+      [ln('#9aa3b2', 'stroke-dasharray="3 3"'), 'Строящиеся участки, станции и депо'],
+      [`<rect x="4" y="3" width="34" height="16" fill="#d8262a22" stroke="#d8262a" stroke-width="2"/>`, 'Граница территории депо'],
+      [`<circle cx="21" cy="11" r="7" fill="#c0392b"/>`, 'Поворотный круг для вагонов'],
+      [`<rect x="12" y="2" width="18" height="18" fill="#5aa0ff66" stroke="#5aa0ff"/>`, 'Мотодепо'],
+    ] : [
+      [`<rect x="12" y="2" width="18" height="18" rx="3" fill="#e8352e"/><text x="21" y="16" fill="#fff" font-size="12" text-anchor="middle" font-weight="700">1</text>`, 'Xəttin nömrəsi'],
+      [ln('#e8352e'), 'Əsas yollar (I və II yol) — hər xəttdə iki paralel yol'],
+      [`<rect x="4" y="3" width="34" height="16" rx="2" fill="#e8352e55" stroke="#fff6"/>`, 'Stansiya zalı (yeraltı), platforma və eskalator mailliyi ilə'],
+      [`<rect x="12" y="6" width="18" height="10" fill="#cfd8e6"/><circle cx="21" cy="5" r="3" fill="#22a750"/>`, 'Yerüstü vestibül (çıxış)'],
+      [ln('#ffffff', '', 4), 'Stansiyalar arası piyada keçidi'],
+      [ln('#ffd23f'), 'Xidməti birləşdirici xətt (depoya və ya digər xəttə)'],
+      [`<text x="21" y="15" fill="#9fd0ff" font-size="11" text-anchor="middle">1660</text>`, 'Peregonun uzunluğu, metrlə'],
+      [ln('#c9d1dc', '', 2), 'Döngələr, dönmə və saxlanma yolları, depoya elektrikləşdirilmiş yollar'],
+      [ln('#e8d24a', '', 2), 'Elektrikləşdirilməmiş yollar'],
+      [ln('#b7e07a', '', 2), 'Depoda tikilən yollar'],
+      [ln('#4fb3ff', 'stroke-dasharray="4 3"', 2), 'Dəmir yoluna birləşdirici yol'],
+      [`<path d="M8 20 A13 13 0 0 1 34 20" fill="none" stroke="#8fa3bf" stroke-width="3"/>`, 'Tunel portalı'],
+      [ln('#9aa3b2', 'stroke-dasharray="3 3"'), 'Aktiv tikilən sahələr, stansiyalar və depolar'],
+      [`<rect x="4" y="3" width="34" height="16" fill="#d8262a22" stroke="#d8262a" stroke-width="2"/>`, 'Depo ərazisinin sərhədi'],
+      [`<circle cx="21" cy="11" r="7" fill="#c0392b"/>`, 'Vaqonların döndərilməsi üçün dairə'],
+      [`<rect x="12" y="2" width="18" height="18" fill="#5aa0ff66" stroke="#5aa0ff"/>`, 'Motodepo'],
+    ];
+
+    const facts = LANG === 'ru' ? [
+      'Бакинское метро — первый метрополитен в исламском и тюркском мире, а также на всём Ближнем Востоке.',
+      'Самый крутой уклон среди метрополитенов бывшего СССР находится в Баку — 62‰ на перегоне Низами – Элмляр Академиясы.',
+      'Первоначальное название станции Бакмил — «Депо»; в 1979 году она стала «Электрозаводом», а в 1993 году получила название «Бакмил».',
+      'На узле 28 Мая вилочное движение разделено на две самостоятельные линии — полустанция Джафар Джаббарлы открывалась в два этапа (1993 и 2008 годы).'
+    ] : [
+      'Bakı metrosu İslam və Türk dövlətləri arasında, eləcə də Yaxın Şərqdə ümumiyyətlə ilk metropolitendir.',
+      'Keçmiş SSRİ metropolitenləri arasında ən dik qalxma Bakı metrosundadır — 62‰, Nizami – Elmlər Akademiyası peregonu.',
+      'Bakmil stansiyasının ilk adı «Depo» olub; 1979-da «Elektrozavod», 1993-də «Bakmil» adlandırılıb.',
+      '28 May qovşağında çəngəlvari hərəkət iki ayrı xəttə bölünüb — Cəfər Cabbarlı yarımstansiyası iki mərhələdə (1993 və 2008) açılıb.'
+    ];
+
+    B.innerHTML = `<h3>${esc(T('legTitle'))}</h3>` + items.map(([s, t]) => `<div class="lg"><svg viewBox="0 0 42 22">${s}</svg><span>${esc(t)}</span></div>`).join('') +
+      `<h3>${esc(T('factsTitle'))}</h3>` + facts.map(f => `<div class="fact">${esc(f)}</div>`).join('') +
+      `<h3>${esc(T('aboutTitle'))}</h3>
+      <p>${esc(T('aboutP1'))}</p>
+      <p>${esc(T('aboutP2'))}</p>
+      <p class="credit">${esc(T('credit'))}</p>`;
+  }
+}
+
+/* ================= ВЫБОР / КАРТОЧКА СТАНЦИИ ================= */
+const ring = new THREE.Mesh(new THREE.TorusGeometry(1.3, .05, 8, 48), new THREE.MeshBasicMaterial({ color: 0xffd23f }));
+ring.rotation.x = Math.PI / 2; ring.visible = false; scene.add(ring);
+function select(id, fly) {
+  selId = id;
+  ring.visible = true; ring.position.copy(stObjs[id].p).add(new THREE.Vector3(0, .3, 0));
+  for (const k in stLbls) stLbls[k].element.classList.toggle('sel', k === id);
+  showInfo(id);
+  if (fly) flyTo(stObjs[id].p.clone(), 13);
+}
+function showInfo(id) {
+  const st = SM[id], Y = YEAR, L = LINES[st.line];
+  const nb = SEG.filter(s => s.a === id || s.b === id).map(s => {
+    const o = s.a === id ? s.b : s.a;
+    const on = s.build ? buildOn(Y) : isOpen(s.open, Y);
+    const distStr = fmtSegDist(s);
+    const closedTag = on ? '' : ` <small style="color:#8d9ab0">(${fmtD(s.open)} ${esc(T('openedSuffix'))})</small>`;
+    const steepTag = s.steep ? ' <b style="color:#ffd23f">62‰</b>' : '';
+    return `<div><span class="nb" data-id="${o}">${esc(nameAt(SM[o], 2026))}</span> — ${esc(distStr)}${closedTag}${steepTag}</div>`;
+  }).join('');
+  const stNamesList = st.names[LANG] || st.names.az;
+  const names = stNamesList.length > 1
+    ? stNamesList.map(([d, n]) => `${esc(n)} <small style="color:#8d9ab0">${LANG === 'ru' ? `с ${fmtD(d)}` : `${fmtD(d)}-dən`}</small>`).join('<br>')
+    : '—';
+  const tr = st.tr ? `<span class="nb" data-id="${st.tr}">${esc(nameAt(SM[st.tr], 2026))}</span> (${esc(lineName(SM[st.tr].line))})` : '—';
+  const typeStr = st.ground ? T('groundSt') : st.build ? T('underConstr') : T('underground');
+  const noteTxt = st.note ? trObj(st.note) : '';
+  $('info').innerHTML = `<button type="button" class="x" aria-label="${esc(T('infoClose'))}">×</button>
+    <h2>${esc(nameAt(st, Y))}</h2>
+    <span class="badge" style="background:${L.css}"><b>${L.no}</b> ${esc(lineName(st.line))}</span>
+    <dl>
+      <dt>${esc(T('infoOpen'))}</dt><dd>${st.build ? esc(T('underConstr2026')) : fmtD(st.open)}</dd>
+      <dt>${esc(T('infoType'))}</dt><dd>${esc(typeStr)}</dd>
+      <dt>${esc(T('infoNames'))}</dt><dd>${names}</dd>
+      <dt>${esc(T('infoNb'))}</dt><dd>${nb || '—'}</dd>
+      <dt>${esc(T('infoTr'))}</dt><dd>${tr}</dd>
+    </dl>${noteTxt ? `<div class="note">${esc(noteTxt)}</div>` : ''}`;
+  $('info').classList.remove('hidden');
+  $('info').querySelector('.x').onclick = closeInfo;
+  $('info').querySelectorAll('.nb').forEach(el => el.onclick = () => {
+    const s = SM[el.dataset.id];
+    if (!(s.build ? buildOn(YEAR) : isOpen(s.open, YEAR))) setYear(s.build ? 2026 : +s.open.slice(0, 4));
+    select(el.dataset.id, true);
+  });
+}
+function closeInfo() { selId = null; ring.visible = false; $('info').classList.add('hidden'); for (const k in stLbls) stLbls[k].element.classList.remove('sel'); }
+
+/* ================= КАМЕРА ================= */
+let fly = null;
+function flyTo(target, dist = 14, dirV = new THREE.Vector3(.5, .85, .9)) {
+  const d = dirV.clone().normalize();
+  fly = { p0: camera.position.clone(), t0: controls.target.clone(), p1: target.clone().addScaledVector(d, dist), t1: target.clone(), k: 0 };
+}
+const VIEWS = {
+  all: () => flyTo(new THREE.Vector3(-2, -2, -6), 78, new THREE.Vector3(.35, .8, .75)),
+  top: () => flyTo(new THREE.Vector3(-2, 0, -6), 92, new THREE.Vector3(0, 1, .02)),
+  side: () => flyTo(new THREE.Vector3(-2, -3, 2), 70, new THREE.Vector3(.05, .12, 1)),
+  m28: () => flyTo(V(456, 835, -3), 12, new THREE.Vector3(.7, .8, .8)),
+  tc1: () => flyTo(V(560, 590, 0), 26, new THREE.Vector3(.4, .9, .7)),
+  tc2: () => flyTo(V(380, 540, 0), 28, new THREE.Vector3(.4, .9, .7)),
+  l3: () => flyTo(V(190, 880, -4), 34, new THREE.Vector3(.6, .8, .7)),
+};
+function view(k) { VIEWS[k](); }
+camera.position.set(-2, 120, 70); controls.target.set(-2, -2, -6);
+
+/* ================= СОБЫТИЯ И УПРАВЛЕНИЕ ПАНЕЛЯМИ ================= */
+function setLang(l) {
+  if (!I18N[l]) return;
+  LANG = l;
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('on', b.dataset.lang === l));
+  applyChrome();
+  apply();
+}
+document.querySelectorAll('.lang-btn').forEach(b => b.onclick = () => setLang(b.dataset.lang));
+
+$('btnToggleTools').onclick = () => { $('tools').classList.toggle('hidden'); syncBarStates(); };
+$('btnTogglePanel').onclick = () => {
+  const p = $('panel');
+  if (p.classList.contains('hidden')) { p.classList.remove('hidden'); p.classList.remove('minimized'); $('btnMinPanel').textContent = '—'; }
+  else p.classList.add('hidden');
+  syncBarStates();
+};
+$('btnToggleTl').onclick = () => { $('timelineBar').classList.toggle('hidden'); syncBarStates(); };
+$('btnMinPanel').onclick = () => {
+  const min = $('panel').classList.toggle('minimized');
+  $('btnMinPanel').textContent = min ? '+' : '—';
+};
+$('btnClosePanel').onclick = () => { $('panel').classList.add('hidden'); syncBarStates(); };
+$('btnCompactTl').onclick = () => {
+  const comp = $('timelineBar').classList.toggle('compact');
+  $('btnCompactTl').textContent = comp ? '+' : '—';
+};
+document.querySelectorAll('.grp-toggle').forEach(btn => {
+  btn.onclick = () => {
+    const body = $(btn.dataset.target);
+    const col = body.classList.toggle('collapsed');
+    btn.textContent = col ? '+' : '—';
+    btn.setAttribute('aria-expanded', String(!col));
+  };
+});
+
+function setYear(y) { YEAR = y; $('year').value = y; apply(); }
+$('year').addEventListener('input', e => { YEAR = +e.target.value; apply(); });
+let playT = null;
+$('play').onclick = () => {
+  if (playT) { clearInterval(playT); playT = null; $('play').textContent = '▶'; return; }
+  if (YEAR >= 2026) setYear(1967);
+  $('play').textContent = '❚❚';
+  playT = setInterval(() => { if (YEAR >= 2026) { clearInterval(playT); playT = null; $('play').textContent = '▶'; return; } setYear(YEAR + 1); }, 650);
+};
+['tGround','tTunnel','tTrains','tDist','tLabels','tDepot','tBuild'].forEach(id => $(id).addEventListener('change', apply));
+$('tRotate').addEventListener('change', e => controls.autoRotate = e.target.checked);
+
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+const visChain = o => { while (o) { if (!o.visible) return false; o = o.parent; } return true; };
+let down = null;
+renderer.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+  setMouse(e); ray.setFromCamera(mouse, camera);
+  const h = ray.intersectObjects(pickables, false).find(i => visChain(i.object));
+  if (h) select(h.object.userData.st, true);
+});
+function setMouse(e) { mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = -(e.clientY / innerHeight) * 2 + 1; }
+let lastMove = 0;
+renderer.domElement.addEventListener('pointermove', e => {
+  const now = performance.now(); if (now - lastMove < 50) return; lastMove = now;
+  setMouse(e); ray.setFromCamera(mouse, camera);
+  const tip = $('tip');
+  const hs = ray.intersectObjects(pickables, false).find(i => visChain(i.object));
+  if (hs) { const s = SM[hs.object.userData.st]; tip.innerHTML = `<b>${esc(nameAt(s, YEAR))}</b> · ${esc(lineName(s.line))}`; place(tip, e); renderer.domElement.style.cursor = 'pointer'; return; }
+  const h = ray.intersectObjects(shellMeshes, false).find(i => visChain(i.object));
+  renderer.domElement.style.cursor = '';
+  if (h) {
+    const s = h.object.userData.seg;
+    const openedLbl = LANG === 'ru' ? 'открыт' : 'açılış';
+    const segDesc = s.build ? T('underConstr') : `${esc(fmtSegDist(s))} · ${openedLbl} ${fmtD(s.open)}`;
+    const steepLine = s.steep ? `<br><span style="color:#ffd23f">${esc(T('steepNote'))}</span>` : '';
+    tip.innerHTML = `<b>${esc(nameAt(SM[s.a], YEAR))} — ${esc(nameAt(SM[s.b], 2026))}</b><br>${segDesc}${steepLine}`;
+    place(tip, e);
+  } else tip.style.display = 'none';
+});
+function place(tip, e) { tip.style.display = 'block'; tip.style.left = Math.min(e.clientX + 14, innerWidth - 310) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; }
+
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); lr.setSize(innerWidth, innerHeight); });
+
+/* ================= ЦИКЛ РЕНДЕРА ================= */
+const clock = new THREE.Clock();
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function loop() {
+  const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
+  if (fly) {
+    fly.k = Math.min(1, fly.k + dt / 1.3); const e = fly.k < .5 ? 2 * fly.k * fly.k : 1 - (-2 * fly.k + 2) ** 2 / 2;
+    camera.position.lerpVectors(fly.p0, fly.p1, e); controls.target.lerpVectors(fly.t0, fly.t1, e);
+    if (fly.k >= 1) fly = null;
+  }
+  if (!reduce && trainsG.visible) updTrains(dt);
+  if (ring.visible) { const s = 1 + .15 * Math.sin(t * 4); ring.scale.set(s, s, s); }
+  controls.update();
+  renderer.render(scene, camera); lr.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+applyChrome();
+renderTab();
+apply();
+syncBarStates();
+if (reduce) updTrains(0);
+loop();
+view('all');
+}
+</script>
+</body>
+</html>
