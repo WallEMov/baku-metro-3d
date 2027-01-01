@@ -663,7 +663,7 @@ const ST = [
     names:{ az:[['2011-06-29','Dərnəgül']], ru:[['2011-06-29','Дарнагюль']] },
     note:{ az:'2-ci xəttin son stansiyası.', ru:'Конечная станция 2-й линии.' } },
 
-  { id:'xocesen', line:'purple', x:60, y:1015, d:DP, a:140, open:'2022-12-23',
+  { id:'xocesen', line:'purple', x:60, y:1015, d:0.05, a:140, ground:true, open:'2022-12-23',
     names:{ az:[['2022-12-23','Xocəsən']], ru:[['2022-12-23','Ходжасан']] },
     note:{ az:'3-cü xəttin son stansiyası; Xocəsən elektrodeposu (TÇ-3) yanında. Depodan Balacarı d/y stansiyasına birləşdirici yol var.', ru:'Конечная станция 3-й линии рядом с электродепо ТЧ-3 «Ходжасан». Из депо есть ветвь к ж/д станции Баладжары.' } },
   { id:'avto', line:'purple', x:150, y:777, d:DP, a:0, open:'2016-04-19',
@@ -734,7 +734,7 @@ const SEG = [
   { id:'R9', line:'red', a:'neft', b:'xd', len:1663, open:'1989-04-28', p:[[798,822,DR],[798,885,DR]] },
   { id:'R10', line:'red', a:'xd', b:'ehmedli', len:1398, open:'1989-04-28', p:[[798,885,DR],[798,940,DR]] },
   { id:'R11', line:'red', a:'ehmedli', b:'ha', len:1360, open:'2002-12-10', p:[[798,940,DR],[798,998,DR]] },
-  { id:'RB', line:'red', a:'nariman', b:'bakmil', len:1400, lenNote:{ az:'1,4 km (açılış cədvəlinə görə)', ru:'1,4 км (по таблице открытий)' }, open:'1970-09-25', p:[[595,742,DR],[615,742,-2.7],[628,736,-1.6],[634,722,-0.5],[635,712,0.05],[636,684,0.05]] },
+  { id:'RB', line:'red', a:'nariman', b:'bakmil', len:1400, lenNote:{ az:'1,4 km (açılış cədvəlinə görə)', ru:'1,4 км (по таблице открытий)' }, open:'1970-09-25', p:[[595,742,DR],[615,742,-2.7],[628,736,-1.6],[634,722,-0.5],[635,712,0.05],[636,684,0.05]], tunnelPts:[[595,742,DR],[615,742,-2.7],[628,736,-1.6],[634,722,-0.5],[635,714,0.0]] },
 
   { id:'G1', line:'green', a:'cc', b:'xetai', len:2229, open:'1968-02-22', p:[[449,840,DG],[449,812,DG],[455,798,DG],[470,791,DG],[545,790,DG]] },
   { id:'G2', line:'green', a:'cc', b:'nizami', len:2147, open:'1976-12-31', p:[[449,840,DG],[449,866,DG],[440,880,DG],[425,885,DG],[400,885,DG]] },
@@ -746,7 +746,9 @@ const SEG = [
   { id:'G8', line:'green', a:'nesimi', b:'azadliq', len:1390, open:'2009-12-30', p:[[290,690,DG],[345,690,DG]] },
   { id:'G9', line:'green', a:'azadliq', b:'dernegul', len:1758, open:'2011-06-29', p:[[345,690,DG],[480,690,DG]] },
 
-  { id:'P1', line:'purple', a:'xocesen', b:'avto', len:2400, lenNote:{ az:'2,4 km', ru:'2,4 км' }, open:'2022-12-23', p:[[60,1015,DP],[76,1002,DP],[88,975,DP],[92,950,DP],[92,808,DP],[97,790,DP],[110,779,DP],[150,777,DP]] },
+  { id:'P1', line:'purple', a:'xocesen', b:'avto', len:2400, lenNote:{ az:'2,4 km', ru:'2,4 км' }, open:'2022-12-23',
+    p:[[60,1015,0.05],[76,996,0.05],[88,965,0.05],[92,920,0.05],[92,855,0.05],[92,825,-2.4],[94,800,-4.6],[102,784,DP],[118,777,DP],[150,777,DP]],
+    tunnelPts:[[92,855,0.0],[92,825,-2.4],[94,800,-4.6],[102,784,DP],[118,777,DP],[150,777,DP]] },
   { id:'P2', line:'purple', a:'avto', b:'memar2', len:1852, open:'2016-04-19', p:[[150,777,DP],[248,777,DP]] },
   { id:'P3', line:'purple', a:'memar2', b:'noyabr', len:1258, open:'2021-05-31', p:[[248,777,DP],[310,777,DP]] },
   { id:'P4', line:'purple', a:'noyabr', b:'s20sentyabr', len:null, build:true, open:'2026-12-31', p:[[310,777,DP],[352,777,DP]] },
@@ -1004,7 +1006,9 @@ for (const s of SEG) {
   const n = Math.max(12, Math.round(L * 6));
   const railGeo = mergeTubes([mkCurve(offsetPts(P, -0.2)), mkCurve(offsetPts(P, 0.2))], n, .055, 6);
   g.add(new THREE.Mesh(railGeo, s.plan ? planTrackMat[s.line] : s.build ? buildTrack : trackMat[s.line]));
-  const shell = new THREE.Mesh(new THREE.TubeGeometry(curve, n, .46, 12, false), s.plan ? planShellMat[s.line] : s.build ? buildShell : shellMat[s.line]);
+  const shellCurve = s.tunnelPts ? mkCurve(pts3(s.tunnelPts)) : curve;
+  const shellN = Math.max(12, Math.round(shellCurve.getLength() * 6));
+  const shell = new THREE.Mesh(new THREE.TubeGeometry(shellCurve, shellN, .46, 12, false), s.plan ? planShellMat[s.line] : s.build ? buildShell : shellMat[s.line]);
   shell.userData.seg = s;
   g.add(shell);
   shellMeshes.push(shell);
@@ -1200,12 +1204,14 @@ function addTailTurnback(x0, y0, x1, y1, d, line, from, opts = {}) {
   const A = V(x0, y0, d), B = V(x1, y1, d);
   const offA = offsetPts([A, B], -0.2), offB = offsetPts([A, B], 0.2);
   const curves = [mkCurve([offA[0], offA[1]]), mkCurve([offB[0], offB[1]])];
-  const mid0 = A.clone().lerp(B, .2), mid1 = A.clone().lerp(B, .62);
-  const mA = offsetPts([mid0, mid1], -0.2), mB = offsetPts([mid0, mid1], 0.2);
-  if (opts.scissors) {
-    curves.push(mkCurve([mA[0], mB[1]]), mkCurve([mB[0], mA[1]]));
-  } else {
-    curves.push(mkCurve([mA[0], mB[1]]));
+  if (!opts.noCross) {
+    const mid0 = A.clone().lerp(B, .2), mid1 = A.clone().lerp(B, .62);
+    const mA = offsetPts([mid0, mid1], -0.2), mB = offsetPts([mid0, mid1], 0.2);
+    if (opts.scissors) {
+      curves.push(mkCurve([mA[0], mB[1]]), mkCurve([mB[0], mA[1]]));
+    } else {
+      curves.push(mkCurve([mA[0], mB[1]]));
+    }
   }
   const mat = opts.build ? buildTrack : trackMat[line];
   g.add(new THREE.Mesh(mergeTubes(curves, 14, .042, 6), mat));
@@ -1268,22 +1274,21 @@ function addTrackNums(x, y, d, line, horiz, from) {
 }
 
 /* Красная линия (1-я) */
-addTailTurnback(462, 1002, 462, 1024, DR, 'red', 1967, { scissors: true });
-addCrossover(608, 742, 624, 742, DR, 'red', 1967, { scissors: false });
-addMiddleTurnback(722, 742, 745, 742, DR, 'red', 1972);
-addMiddleTurnback(798, 836, 798, 864, DR, 'red', 1972, { pto: true });
-addMiddleTurnback(798, 954, 798, 976, DR, 'red', 1989);
-addTailTurnback(798, 1010, 798, 1032, DR, 'red', 2002, { scissors: true, pto: true });
+addTailTurnback(462, 1002, 462, 1020, DR, 'red', 1967, { scissors: false });
+addCrossover(608, 742, 622, 742, DR, 'red', 1967, { scissors: false });
+addMiddleTurnback(798, 835, 798, 862, DR, 'red', 1972, { pto: true });
+addTailTurnback(798, 1010, 798, 1030, DR, 'red', 2002, { scissors: true });
 addTrackNums(462, 955, DR, 'red', false, 1967);
-addTrackNums(635, 742, DR, 'red', true, 1970);
+addTrackNums(462, 880, DR, 'red', false, 1967);
+addTrackNums(552, 742, DR, 'red', true, 1967);
 addTrackNums(798, 804, DR, 'red', false, 1972);
 
 /* Зелёная линия (2-я) */
-addTailTurnback(557, 790, 580, 790, DG, 'green', 1968, { scissors: true });
-addCrossover(480, 791, 496, 791, DG, 'green', 1993, { afterOnly: true });
-addMiddleTurnback(264, 885, 282, 885, DG, 'green', 1985);
-addMiddleTurnback(230, 728, 230, 750, DG, 'green', 1985);
-addTailTurnback(492, 690, 514, 690, DG, 'green', 2011, { scissors: true });
+addCrossover(504, 790, 522, 790, DG, 'green', 1968, { scissors: true });
+addTailTurnback(557, 790, 570, 790, DG, 'green', 1968, { noCross: true });
+addCrossover(230, 738, 230, 752, DG, 'green', 1985);
+addCrossover(444, 690, 462, 690, DG, 'green', 2011, { scissors: true });
+addTailTurnback(492, 690, 504, 690, DG, 'green', 2011, { noCross: true });
 {
   const tc2LeadCurves = [
     mkCurve(pts3([[374,690,DG],[382,684,-1.8],[388,674,-0.7],[390,664,0.05]])),
@@ -1293,17 +1298,18 @@ addTailTurnback(492, 690, 514, 690, DG, 'green', 2011, { scissors: true });
   scene.add(tc2Lead);
   misc.push({ obj: tc2Lead, from: 2026, build: true });
 }
-addTrackNums(510, 791, DG, 'green', true, 1968);
-addTrackNums(322, 885, DG, 'green', true, 1985);
-addTrackNums(412, 690, DG, 'green', true, 2011);
+addTrackNums(516, 790, DG, 'green', true, 1968);
+addTrackNums(230, 792, DG, 'green', false, 1985);
+addTrackNums(438, 690, DG, 'green', true, 2011);
 
 /* Фиолетовая линия (3-я) */
-addCrossover(122, 777, 136, 777, DP, 'purple', 2016, { scissors: true });
-addCrossover(262, 777, 276, 777, DP, 'purple', 2016);
+addCrossover(70, 1002, 78, 988, 0.05, 'purple', 2022);
+addCrossover(166, 777, 182, 777, DP, 'purple', 2016, { scissors: true });
 addCrossover(324, 777, 336, 777, DP, 'purple', 2021, { scissors: true });
-addTailTurnback(364, 777, 384, 777, DP, 'purple', 2026, { build: true, scissors: false });
-addTrackNums(198, 777, DP, 'purple', true, 2016);
-addTrackNums(282, 777, DP, 'purple', true, 2021);
+addTailTurnback(364, 777, 382, 777, DP, 'purple', 2026, { build: true, scissors: false });
+addTrackNums(92, 832, -1.8, 'purple', false, 2022);
+addTrackNums(204, 777, DP, 'purple', true, 2016);
+addTrackNums(280, 777, DP, 'purple', true, 2021);
 
 /* ================= ДЕПО ================= */
 function polyFill(poly, color, opacity, set) {
@@ -1371,13 +1377,13 @@ function railLink(p, textKey, set, lp) {
 {
   const S1 = depotSets.tc1.objs;
   polyFill([[478,456],[634,456],[634,724],[612,724],[478,580]], 0xd8262a, .08, S1);
-  const nums = [2,3,6,9,12,13,17,18,22,23,27,28,32];
+  const nums = [1,2,3,7,8,12,13,17,18,22,23,27,28,32];
   const yardP = nums.map((n, i) => {
-    const x = 492 + i * 10.6;
+    const x = 490 + i * 9.8;
     return [[634,680,.05],[628,640,.05],[x + (628 - x) * .35, 560,.05],[x,510,.05],[x,464,.05]];
   });
   yard(yardP, S1);
-  nums.forEach((n, i) => S1.push(label(String(n), 'num', V(492 + i * 10.6, 468, 1.25))));
+  nums.forEach((n, i) => S1.push(label(String(n), 'num', V(490 + i * 9.8, 468, 1.25))));
   bldg(486, 462, 630, 506, 1.1, 0xe6eef8, S1);
   const moto = bldg(583, 556, 600, 600, .7, 0x5aa0ff, S1, .35);
   const oMoto = label('', 'sm', moto.position.clone().add(new THREE.Vector3(0, 1, 0)));
@@ -1422,7 +1428,7 @@ function railLink(p, textKey, set, lp) {
   }
   yard(yp, S2, 0xb7e07a, .03, .7);
   bldg(316, 396, 438, 438, 1.1, 0xaab3c2, S2, .14);
-  [1, 5, 10, 15, 20, 25].forEach((n, i) => S2.push(label(String(n), 'num', V(322 + i * 22.5, 404, 1.25))));
+  [1,3,4,7,8,12,13,17,18,22,23,25].forEach((n, i) => S2.push(label(String(n), 'num', V(318 + i * 10.2, 404, 1.25))));
   const wash2 = bldg(402, 505, 416, 535, .55, 0x9aa3b2, S2, .22);
   const oWash2 = label('', 'sm', wash2.position.clone().add(new THREE.Vector3(0, .85, 0)));
   S2.push(oWash2); regLabel(oWash2, () => { oWash2.element.textContent = T('washBay'); });
@@ -1441,7 +1447,7 @@ function railLink(p, textKey, set, lp) {
   const yp = [];
   for (let i = 0; i < 5; i++) {
     const x = 104 + i * 6.5;
-    yp.push([[92,850,-1.2],[97,872,.05],[x,905,.05],[x,1032,.05]]);
+    yp.push([[92,858,.05],[98,875,.05],[x,905,.05],[x,1032,.05]]);
   }
   yard(yp, S3);
   bldg(112, 905, 132, 960, .9, 0xe6eef8, S3, .2);
@@ -1458,7 +1464,7 @@ function railLink(p, textKey, set, lp) {
   const balaSiding = new THREE.Line(new THREE.BufferGeometry().setFromPoints(mkCurve(pts3([[136,1003,.05],[153,989,.05],[170,979,.05]])).getPoints(24)), railLineMat);
   balaSiding.computeLineDistances(); scene.add(balaSiding); S3.push(balaSiding);
   yard([[[94,882,.05],[98,896,.05]],[[98,882,.05],[94,896,.05]]], S3, 0xc9d1dc, .025);
-  portal(96, 872, S3);
+  portal(92, 855, S3);
   railLink([[134,995,.05],[150,982,.05],[168,972,.05]], 'toBalajari', S3, V(185, 968, .9));
   const oDep3 = label('', 'dep p', V(70, 1055, 2.2));
   S3.push(oDep3);
