@@ -462,7 +462,7 @@ const I18N = {
     legTitle: 'Şərti işarələr',
     factsTitle: 'Maraqlı faktlar',
     aboutTitle: 'Model haqqında',
-    aboutP1: 'Model sxematikdir: stansiyaların mövqeyi yol inkişafı sxeminə əsaslanır, real coğrafi yerləşmə və dərinlik deyil. 1-ci və 2-ci xətt eyni şərti dərinlikdə, 3-cü xətt onların altından keçən daha dərin səviyyədə göstərilib. Qatarların uzunluğu oxunaqlılıq üçün böyüdülüb.',
+    aboutP1: 'Model sxematikdir: stansiyaların mövqeyi yol inkişafı sxeminə əsaslanır, real coğrafi yerləşmə və dərinlik deyil. Bütün 3 xətt eyni şərti yeraltı səviyyədə (kəsişmələrdə yerli alt keçidlərlə), «Bakmil» və «Xocəsən» isə yerüstü göstərilib. Qatarların uzunluğu oxunaqlılıq üçün böyüdülüb.',
     aboutP2: 'İdarə: sol düymə — fırlat, sağ düymə / iki barmaq — sürüşdür, təkər — yaxınlaşdır. Klaviatura: WASD — xəritədə hərəkət, Boşluq — oynat, ←/→ — illər.',
     credit: 'Mənbə: «Bakı metropoliteninin yol inkişafı sxemi» (Baku Metro Track Map), versiya 4.01a, 2025 · © 2005–2014 Vladislav Prudnikov · © 2024–2025 bakinskiy.mawinist, ButanAnim.',
     infoOpen: 'Açılış',
@@ -563,7 +563,7 @@ const I18N = {
     legTitle: 'Условные обозначения',
     factsTitle: 'Интересные факты',
     aboutTitle: 'О модели',
-    aboutP1: 'Модель схематична: положение станций опирается на схему путевого развития, а не на реальную географию и глубины. 1-я и 2-я линии показаны на одном условном уровне, 3-я линия — глубже под ними. Длина поездов увеличена для наглядности.',
+    aboutP1: 'Модель схематична: положение станций опирается на схему путевого развития, а не на реальную географию и глубины. Все 3 линии показаны на одном условном подземном уровне (с локальными подныриваниями на пересечениях), а «Бакмил» и «Ходжасан» — на поверхности. Длина поездов увеличена для наглядности.',
     aboutP2: 'Управление: левая кнопка — вращение, правая / два пальца — панорамирование, колёсико — масштаб. Клавиатура: WASD — перемещение по карте, Пробел — пуск, ←/→ — шаги по годам.',
     credit: 'Источник: «Схема путевого развития Бакинского метрополитена» (Baku Metro Track Map), версия 4.01a, 2025 · © 2005–2014 Владислав Прудников · © 2024–2025 bakinskiy.mawinist, ButanAnim.',
     infoOpen: 'Открытие',
@@ -590,7 +590,7 @@ const $ = id => document.getElementById(id);
 /* ================= КООРДИНАТЫ И ЛИНИИ ================= */
 const S = 10, CX = 430, CZ = 800;
 const V = (x, y, d = 0) => new THREE.Vector3((x - CX) / S, d, (y - CZ) / S);
-const DR = -3, DG = -3, DP = -5.5;
+const DR = -3, DG = -3, DP = -3;
 
 const LINES = {
   red:    { no: 1, css: '#e8352e', hex: 0xe8352e },
@@ -747,17 +747,17 @@ const SEG = [
   { id:'G9', line:'green', a:'azadliq', b:'dernegul', len:1758, open:'2011-06-29', p:[[345,690,DG],[480,690,DG]] },
 
   { id:'P1', line:'purple', a:'xocesen', b:'avto', len:2400, lenNote:{ az:'2,4 km', ru:'2,4 км' }, open:'2022-12-23',
-    p:[[60,1015,0.05],[76,996,0.05],[88,965,0.05],[92,920,0.05],[92,855,0.05],[92,825,-2.4],[94,800,-4.6],[102,784,DP],[118,777,DP],[150,777,DP]],
-    tunnelPts:[[92,855,0.0],[92,825,-2.4],[94,800,-4.6],[102,784,DP],[118,777,DP],[150,777,DP]] },
-  { id:'P2', line:'purple', a:'avto', b:'memar2', len:1852, open:'2016-04-19', p:[[150,777,DP],[248,777,DP]] },
+    p:[[60,1015,0.05],[76,996,0.05],[88,965,0.05],[92,920,0.05],[92,855,0.05],[92,825,-1.4],[95,800,-2.5],[104,784,DP],[118,777,DP],[150,777,DP]],
+    tunnelPts:[[92,855,0.0],[92,825,-1.4],[95,800,-2.5],[104,784,DP],[118,777,DP],[150,777,DP]] },
+  { id:'P2', line:'purple', a:'avto', b:'memar2', len:1852, open:'2016-04-19', p:[[150,777,DP],[214,777,DP],[223,777,-3.9],[230,777,-4.1],[237,777,-3.9],[248,777,DP]] },
   { id:'P3', line:'purple', a:'memar2', b:'noyabr', len:1258, open:'2021-05-31', p:[[248,777,DP],[310,777,DP]] },
   { id:'P4', line:'purple', a:'noyabr', b:'s20sentyabr', len:null, build:true, open:'2026-12-31', p:[[310,777,DP],[352,777,DP]] },
   /* --- Концептуальные перегоны 2025–2030 --- */
-  { id:'PP5', line:'purple', a:'s20sentyabr', b:'b5', len:null, plan:true, open:'2030-01-01', p:[[352,777,DP],[378,790,DP],[392,822,DP],[398,865,DP],[400,904,DP]] },
-  { id:'PP6', line:'purple', a:'b5', b:'b6a', len:null, plan:true, open:'2030-01-01', p:[[400,904,DP],[410,938,DP],[432,952,DP],[458,938,DP],[478,920,DP]] },
+  { id:'PP5', line:'purple', a:'s20sentyabr', b:'b5', len:null, plan:true, open:'2030-01-01', p:[[352,777,DP],[378,790,DP],[392,822,DP],[396,865,DP],[398,885,-4.1],[400,904,DP]] },
+  { id:'PP6', line:'purple', a:'b5', b:'b6a', len:null, plan:true, open:'2030-01-01', p:[[400,904,DP],[412,938,DP],[435,950,DP],[454,942,-3.9],[462,935,-4.1],[470,928,-3.8],[478,920,DP]] },
   { id:'PP7', line:'purple', a:'b6a', b:'b6b', len:null, plan:true, open:'2030-01-01', p:[[478,920,DP],[496,888,DP],[512,856,DP]] },
   { id:'PP8', line:'purple', a:'b6b', b:'b7', len:null, plan:true, open:'2030-01-01', p:[[512,856,DP],[528,828,DP],[545,808,DP]] },
-  { id:'PP9', line:'purple', a:'b7', b:'b8', len:null, plan:true, open:'2030-01-01', p:[[545,808,DP],[580,792,DP],[608,782,DP],[635,778,DP]] },
+  { id:'PP9', line:'purple', a:'b7', b:'b8', len:null, plan:true, open:'2030-01-01', p:[[545,808,DP],[566,804,-4.1],[588,792,DP],[612,782,DP],[635,778,DP]] },
   { id:'GP14', line:'green', a:'xetai', b:'y14', len:null, plan:true, open:'2030-01-01', p:[[545,790,DG],[576,812,DG],[605,838,DG]] },
   { id:'GP15', line:'green', a:'y14', b:'y15', len:null, plan:true, open:'2030-01-01', p:[[605,838,DG],[636,864,DG],[668,892,DG]] },
   { id:'GP16', line:'green', a:'y15', b:'y16', len:null, plan:true, open:'2030-01-01', p:[[668,892,DG],[700,924,DG],[732,955,DG]] },
@@ -1087,7 +1087,7 @@ function service(p, from, col = 0xffd23f, build = false, afterOnly = false) {
   return c;
 }
 service([[463,828,DR],[458,822,DR],[452,818,DG],[449,824,DG]], 1968, 0xffd23f, false, true);
-const svc2 = service([[230,792,DG],[236,786,-4.2],[244,780,DP],[252,777,DP]], 2016);
+const svc2 = service([[230,792,DG],[236,786,DG],[244,780,DP],[252,777,DP]], 2016);
 {
   const o = label('', 'sm', svc2.getPointAt(.5).add(new THREE.Vector3(-1.4, .5, 0)));
   misc.push({ obj: o, from: 2016, lbl: true, textKey: 'serviceLbl' });
@@ -1292,7 +1292,7 @@ addCrossover(70, 1002, 78, 988, 0.05, 'purple', 2022);
 addCrossover(166, 777, 182, 777, DP, 'purple', 2016, { scissors: true });
 addCrossover(324, 777, 336, 777, DP, 'purple', 2021, { scissors: true });
 addTailTurnback(364, 777, 382, 777, DP, 'purple', 2026, { build: true, scissors: false });
-addTrackNums(92, 832, -1.8, 'purple', false, 2022);
+addTrackNums(92, 832, -1.2, 'purple', false, 2022);
 addTrackNums(204, 777, DP, 'purple', true, 2016);
 addTrackNums(280, 777, DP, 'purple', true, 2021);
 
@@ -2069,7 +2069,7 @@ const VIEWS = {
   m28: () => flyTo(V(456, 835, -3), 12, new THREE.Vector3(.7, .8, .8)),
   tc1: () => flyTo(V(560, 590, 0), 26, new THREE.Vector3(.4, .9, .7)),
   tc2: () => flyTo(V(380, 540, 0), 28, new THREE.Vector3(.4, .9, .7)),
-  l3: () => flyTo(V(190, 880, -4), 34, new THREE.Vector3(.6, .8, .7)),
+  l3: () => flyTo(V(190, 880, -2.5), 34, new THREE.Vector3(.6, .8, .7)),
 };
 const view = k => VIEWS[k]();
 camera.position.set(-2, 120, 70);
