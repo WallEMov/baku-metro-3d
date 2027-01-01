@@ -968,8 +968,6 @@ const buildTrack = new THREE.MeshStandardMaterial({ color: 0x9aa3b2, transparent
 const buildShell = new THREE.MeshBasicMaterial({ color: 0xb9c2d0, wireframe: true, transparent: true, opacity: .25 });
 const platMat = new THREE.MeshStandardMaterial({ color: 0xdfe5ee, roughness: .6, metalness: .1 });
 const edgeMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .35 });
-const escMat = new THREE.MeshStandardMaterial({ color: 0x9fb2cc, transparent: true, opacity: .55 });
-const vestMat = new THREE.MeshStandardMaterial({ color: 0xcfd8e6, roughness: .5 });
 const railLineMat = new THREE.LineDashedMaterial({ color: 0x4fb3ff, dashSize: .5, gapSize: .3 });
 const railConeGeo = new THREE.ConeGeometry(.3, .8, 12);
 const railConeMat = new THREE.MeshBasicMaterial({ color: 0x4fb3ff });
@@ -989,8 +987,6 @@ const stripeGeo = new THREE.BoxGeometry(.31, .02, 2.2);
 const hallGeo = new THREE.BoxGeometry(1.05, .75, 2.7);
 const hallEdgesGeo = new THREE.EdgesGeometry(hallGeo);
 const roofGeo = new THREE.BoxGeometry(1.3, .06, 2.9);
-const vestGeo = new THREE.BoxGeometry(.75, .32, .55);
-const lampGeo = new THREE.CylinderGeometry(.13, .13, .08, 16);
 
 function fmtSegDist(s) {
   if (s.plan) return T('plannedLbl');
@@ -1051,17 +1047,6 @@ for (const st of ST) {
     const roof = new THREE.Mesh(roofGeo, trackMat[st.line]);
     roof.position.y = .85;
     g.add(roof);
-  } else {
-    const depth = -st.d, z0 = 1.35, z1 = z0 + depth * 0.85;
-    g.add(beam(new THREE.Vector3(0, .35, z0), new THREE.Vector3(0, depth - .05, z1), .09, escMat));
-    const vest = new THREE.Mesh(vestGeo, vestMat);
-    vest.position.set(0, depth + .16, z1 + .2);
-    vest.userData.st = st.id;
-    g.add(vest);
-    const lamp = new THREE.Mesh(lampGeo, trackMat[st.line]);
-    lamp.position.set(0, depth + .37, z1 + .2);
-    g.add(lamp);
-    pickables.push(vest);
   }
 
   stObjs[st.id] = { g, p };
@@ -1947,7 +1932,6 @@ function renderTab() {
       [`<rect x="10" y="2" width="16" height="16" rx="3" fill="#e8352e"/><text x="18" y="14" fill="#fff" font-size="11" text-anchor="middle" font-weight="700">1</text>`, 'Номер линии'],
       [ln('#e8352e'), 'Главные пути (I и II пути)'],
       [`<rect x="4" y="3" width="28" height="14" rx="2" fill="#e8352e" fill-opacity="0.33" stroke="#ffffff" stroke-opacity="0.4"/>`, 'Зал станции и платформа'],
-      [`<rect x="10" y="6" width="16" height="9" fill="#cfd8e6"/><circle cx="18" cy="5" r="2.5" fill="#22a750"/>`, 'Наземный вестибюль'],
       [ln('#ffffff', '', 3.5), 'Пешеходный переход'],
       [ln('#ffd23f'), 'Служебная соединительная ветвь'],
       [`<text x="18" y="14" fill="#9fd0ff" font-size="10" text-anchor="middle">1660</text>`, 'Длина перегона в метрах'],
@@ -1969,7 +1953,6 @@ function renderTab() {
       [`<rect x="10" y="2" width="16" height="16" rx="3" fill="#e8352e"/><text x="18" y="14" fill="#fff" font-size="11" text-anchor="middle" font-weight="700">1</text>`, 'Xəttin nömrəsi'],
       [ln('#e8352e'), 'Əsas yollar (I və II yol)'],
       [`<rect x="4" y="3" width="28" height="14" rx="2" fill="#e8352e" fill-opacity="0.33" stroke="#ffffff" stroke-opacity="0.4"/>`, 'Stansiya zalı və platforma'],
-      [`<rect x="10" y="6" width="16" height="9" fill="#cfd8e6"/><circle cx="18" cy="5" r="2.5" fill="#22a750"/>`, 'Yerüstü vestibül'],
       [ln('#ffffff', '', 3.5), 'Piyada keçidi'],
       [ln('#ffd23f'), 'Xidməti birləşdirici xətt'],
       [`<text x="18" y="14" fill="#9fd0ff" font-size="10" text-anchor="middle">1660</text>`, 'Peregon uzunluğu, m'],
