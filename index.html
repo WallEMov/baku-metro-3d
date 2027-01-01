@@ -212,6 +212,8 @@ body.tools-open #info{left:236px}
 .sm.b{color:#7cc3ff}
 .num{font-size:9px;color:#111;background:#f3e6a1;padding:0 3px;border-radius:3px}
 .lnb{font:800 11px/1 Arial,sans-serif;color:#fff;width:18px;height:18px;border-radius:4px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.5)}
+.trk{font:700 8.5px/1 Arial,sans-serif;color:#fff;padding:1px 3px;border-radius:3px;border:1px solid rgba(255,255,255,.35);opacity:.85;white-space:nowrap}
+.pto{font:700 8.5px/1 Arial,sans-serif;color:#111;background:#ffd23f;padding:1px 3.5px;border-radius:3px;white-space:nowrap}
 
 @media(max-width:900px){
   .top{max-width:calc(100vw - 28px);top:10px;left:10px}
@@ -471,6 +473,12 @@ const I18N = {
     infoSrc: 'Mənbə',
     infoClose: 'Bağla',
     histTunnelNizami: 'Nizami → 28 May tuneli (bölünmədən əvvəl)',
+    ptoLbl: 'TXM (PTO)',
+    washBay: 'Yuma sahəsi',
+    firstDepotSt: '1-ci stansiya «Depo»',
+    ghostTunnel: 'Ləğv edilmiş tunel (28 May – Xətai)',
+    ev1979Close: 'Nizami istiqamətində II yol açılıb; I yol müvəqqəti möhkəmləndirmə işlərinə bağlanıb',
+    ev1988Recon: '28 May – Xətai hərəkəti dayandırılıb, köhnə II yol sökülüb; Cəfər Cabbarlı stansiyasının tikintisi',
   },
   ru: {
     docTitle: 'Бакинский метрополитен — 3D-схема путевого развития',
@@ -566,6 +574,12 @@ const I18N = {
     infoSrc: 'Источник',
     infoClose: 'Закрыть',
     histTunnelNizami: 'Тоннель Низами → 28 Мая (до разделения)',
+    ptoLbl: 'ПТО',
+    washBay: 'Мойка',
+    firstDepotSt: '1-я станция «Депо»',
+    ghostTunnel: 'Ликвидированный тоннель (28 Мая – Хатаи)',
+    ev1979Close: 'Открыт II путь на Низами; I путь временно закрыт на укрепительные работы (14.04.1979–28.04.1980)',
+    ev1988Recon: 'Движение 28 Мая – Хатаи закрыто, демонтаж старого II пути; строительство ст. Джафар Джаббарлы',
   }
 };
 
@@ -794,6 +808,7 @@ const ACTIVE_YEARS = [...new Set([
   ...HIST.map(h => +h[0].slice(0, 4)),
   ...REN.map(r => +r[0].slice(0, 4)),
   ...ST.filter(s => !s.plan).map(s => +s.open.slice(0, 4)),
+  1988,
   2027,
   PLAN_YEAR,
 ])].filter(y => y <= PLAN_YEAR).sort((a, b) => a - b);
@@ -957,6 +972,14 @@ const railLineMat = new THREE.LineDashedMaterial({ color: 0x4fb3ff, dashSize: .5
 const railConeGeo = new THREE.ConeGeometry(.3, .8, 12);
 const railConeMat = new THREE.MeshBasicMaterial({ color: 0x4fb3ff });
 const portalGeo = new THREE.TorusGeometry(.55, .1, 8, 18, Math.PI);
+const sidingMat = new THREE.MeshStandardMaterial({ color: 0xc9d1dc, emissive: 0x8ea0b8, emissiveIntensity: .25, metalness: .35, roughness: .4 });
+const ptoMat = new THREE.MeshStandardMaterial({ color: 0xffd23f, emissive: 0xffa800, emissiveIntensity: .25, transparent: true, opacity: .65 });
+const bufferMat = new THREE.MeshStandardMaterial({ color: 0xff5a5a, emissive: 0xcc2222, emissiveIntensity: .4 });
+const ghostLineMat = new THREE.LineDashedMaterial({ color: 0x8f9eb5, dashSize: .45, gapSize: .35, transparent: true, opacity: .7 });
+const ghostShellMat = new THREE.MeshBasicMaterial({ color: 0x7c8ca6, wireframe: true, transparent: true, opacity: .16 });
+const warnTrackMat = new THREE.LineDashedMaterial({ color: 0xffb347, dashSize: .4, gapSize: .3, transparent: true, opacity: .9 });
+const bufferGeo = new THREE.BoxGeometry(.14, .18, .08);
+const ptoBoxGeo = new THREE.BoxGeometry(.22, .16, 1.15);
 
 /* Переиспользуемые геометрии станций */
 const platGeo = new THREE.BoxGeometry(.3, .1, 2.2);
@@ -1129,6 +1152,159 @@ nizamiTo28Lbl.element.style.color = '#38e8ff';
 nizamiTo28Lbl.element.style.borderColor = 'rgba(0,212,255,.55)';
 regLabel(nizamiTo28Lbl, () => { nizamiTo28Lbl.element.textContent = T('histTunnelNizami'); });
 
+/* --- Исторические элементы узла 28 Мая (1979 закрытие I пути, 1988 демонтаж II пути) --- */
+{
+  const ghostPts = offsetPts(fork28XetaiPts, 0.22);
+  const ghostCurve = mkCurve(ghostPts);
+  const ghostLn = new THREE.Line(new THREE.BufferGeometry().setFromPoints(ghostCurve.getPoints(40)), ghostLineMat);
+  ghostLn.computeLineDistances();
+  scene.add(ghostLn);
+  misc.push({ obj: ghostLn, from: 1988 });
+  const ghostSh = new THREE.Mesh(new THREE.TubeGeometry(ghostCurve, 32, .22, 8, false), ghostShellMat);
+  scene.add(ghostSh);
+  misc.push({ obj: ghostSh, from: 1988, tunnelOnly: true });
+  const ghostLbl = label('', 'sm', ghostCurve.getPointAt(.55).add(new THREE.Vector3(0, 1.15, 0)));
+  ghostLbl.element.style.color = '#b8c4d8';
+  ghostLbl.element.style.borderStyle = 'dashed';
+  misc.push({ obj: ghostLbl, from: 1988, to: 1992, lbl: true, textKey: 'ghostTunnel' });
+
+  const warnPts = offsetPts(nizamiTo28Pts, -0.2);
+  const warnCurve = mkCurve(warnPts);
+  const warnLn = new THREE.Line(new THREE.BufferGeometry().setFromPoints(warnCurve.getPoints(40)), warnTrackMat);
+  warnLn.computeLineDistances();
+  scene.add(warnLn);
+  misc.push({ obj: warnLn, from: 1979, to: 1979, beforeOnly: true });
+}
+
+/* ================= СЪЕЗДЫ, ТУПИКИ, ПТО И НОМЕРА ПУТЕЙ ================= */
+function addCrossover(x0, y0, x1, y1, d, line, from, opts = {}) {
+  const A = V(x0, y0, d), B = V(x1, y1, d);
+  const offA = offsetPts([A, B], -0.2), offB = offsetPts([A, B], 0.2);
+  const curves = [];
+  if (opts.scissors) {
+    curves.push(mkCurve([offA[0], offB[1]]), mkCurve([offB[0], offA[1]]));
+  } else if (opts.dir === -1) {
+    curves.push(mkCurve([offB[0], offA[1]]));
+  } else {
+    curves.push(mkCurve([offA[0], offB[1]]));
+  }
+  const mat = opts.build ? buildTrack : opts.silver ? sidingMat : trackMat[line];
+  const m = new THREE.Mesh(mergeTubes(curves, 10, .038, 6), mat);
+  scene.add(m);
+  misc.push({ obj: m, from, to: opts.to, build: opts.build, afterOnly: opts.afterOnly, beforeOnly: opts.beforeOnly });
+  return m;
+}
+
+function addTailTurnback(x0, y0, x1, y1, d, line, from, opts = {}) {
+  const g = new THREE.Group();
+  const A = V(x0, y0, d), B = V(x1, y1, d);
+  const offA = offsetPts([A, B], -0.2), offB = offsetPts([A, B], 0.2);
+  const curves = [mkCurve([offA[0], offA[1]]), mkCurve([offB[0], offB[1]])];
+  const mid0 = A.clone().lerp(B, .2), mid1 = A.clone().lerp(B, .62);
+  const mA = offsetPts([mid0, mid1], -0.2), mB = offsetPts([mid0, mid1], 0.2);
+  if (opts.scissors) {
+    curves.push(mkCurve([mA[0], mB[1]]), mkCurve([mB[0], mA[1]]));
+  } else {
+    curves.push(mkCurve([mA[0], mB[1]]));
+  }
+  const mat = opts.build ? buildTrack : trackMat[line];
+  g.add(new THREE.Mesh(mergeTubes(curves, 14, .042, 6), mat));
+  const dir = B.clone().sub(A).normalize();
+  const yaw = Math.atan2(dir.x, dir.z);
+  for (const end of [offA[1], offB[1]]) {
+    const buf = new THREE.Mesh(bufferGeo, bufferMat);
+    buf.position.copy(end).add(new THREE.Vector3(0, .04, 0));
+    buf.rotation.y = yaw;
+    g.add(buf);
+  }
+  if (opts.pto) {
+    const pto = new THREE.Mesh(ptoBoxGeo, ptoMat);
+    pto.position.copy(A.clone().lerp(B, .78)).add(new THREE.Vector3(0, .03, 0));
+    pto.rotation.y = yaw;
+    g.add(pto);
+    const oPto = label('', 'pto', pto.position.clone().add(new THREE.Vector3(0, .6, 0)));
+    misc.push({ obj: oPto, from, build: opts.build, lbl: true, distOnly: true, textKey: 'ptoLbl' });
+  }
+  scene.add(g);
+  misc.push({ obj: g, from, build: opts.build });
+}
+
+function addMiddleTurnback(x0, y0, x1, y1, d, line, from, opts = {}) {
+  const g = new THREE.Group();
+  const A = V(x0, y0, d), B = V(x1, y1, d);
+  const s0 = A.clone().lerp(B, .2), s1 = A.clone().lerp(B, .82);
+  const aL = offsetPts([A, B], -0.2)[0], aR = offsetPts([A, B], 0.2)[0];
+  const bL = offsetPts([A, B], -0.2)[1], bR = offsetPts([A, B], 0.2)[1];
+  const curves = [
+    mkCurve([aL, s0, s1]),
+    mkCurve([aR, s0, s1]),
+    mkCurve([s1, bL]),
+    mkCurve([s1, bR]),
+  ];
+  g.add(new THREE.Mesh(mergeTubes(curves, 14, .038, 6), sidingMat));
+  const dir = B.clone().sub(A).normalize();
+  const yaw = Math.atan2(dir.x, dir.z);
+  if (opts.pto) {
+    const pto = new THREE.Mesh(ptoBoxGeo, ptoMat);
+    pto.position.copy(A.clone().lerp(B, .52)).add(new THREE.Vector3(0, .03, 0));
+    pto.rotation.y = yaw;
+    g.add(pto);
+    const oPto = label('', 'pto', pto.position.clone().add(new THREE.Vector3(0, .58, 0)));
+    misc.push({ obj: oPto, from, lbl: true, distOnly: true, textKey: 'ptoLbl' });
+  }
+  scene.add(g);
+  misc.push({ obj: g, from });
+}
+
+function addTrackNums(x, y, d, line, horiz, from) {
+  const p = V(x, y, d + .22);
+  const off = horiz ? new THREE.Vector3(0, 0, .48) : new THREE.Vector3(.48, 0, 0);
+  const l1 = label('I', 'trk', p.clone().sub(off));
+  const l2 = label('II', 'trk', p.clone().add(off));
+  l1.element.style.background = LINES[line].css;
+  l2.element.style.background = LINES[line].css;
+  misc.push({ obj: l1, from, lbl: true, distOnly: true });
+  misc.push({ obj: l2, from, lbl: true, distOnly: true });
+}
+
+/* Красная линия (1-я) */
+addTailTurnback(462, 1002, 462, 1024, DR, 'red', 1967, { scissors: true });
+addCrossover(608, 742, 624, 742, DR, 'red', 1967, { scissors: false });
+addMiddleTurnback(722, 742, 745, 742, DR, 'red', 1972);
+addMiddleTurnback(798, 836, 798, 864, DR, 'red', 1972, { pto: true });
+addMiddleTurnback(798, 954, 798, 976, DR, 'red', 1989);
+addTailTurnback(798, 1010, 798, 1032, DR, 'red', 2002, { scissors: true, pto: true });
+addTrackNums(462, 955, DR, 'red', false, 1967);
+addTrackNums(635, 742, DR, 'red', true, 1970);
+addTrackNums(798, 804, DR, 'red', false, 1972);
+
+/* Зелёная линия (2-я) */
+addTailTurnback(557, 790, 580, 790, DG, 'green', 1968, { scissors: true });
+addCrossover(480, 791, 496, 791, DG, 'green', 1993, { afterOnly: true });
+addMiddleTurnback(264, 885, 282, 885, DG, 'green', 1985);
+addMiddleTurnback(230, 728, 230, 750, DG, 'green', 1985);
+addTailTurnback(492, 690, 514, 690, DG, 'green', 2011, { scissors: true });
+{
+  const tc2LeadCurves = [
+    mkCurve(pts3([[374,690,DG],[382,684,-1.8],[388,674,-0.7],[390,664,0.05]])),
+    mkCurve(pts3([[406,690,DG],[398,684,-1.8],[392,674,-0.7],[390,664,0.05]])),
+  ];
+  const tc2Lead = new THREE.Mesh(mergeTubes(tc2LeadCurves, 16, .04, 6), buildTrack);
+  scene.add(tc2Lead);
+  misc.push({ obj: tc2Lead, from: 2026, build: true });
+}
+addTrackNums(510, 791, DG, 'green', true, 1968);
+addTrackNums(322, 885, DG, 'green', true, 1985);
+addTrackNums(412, 690, DG, 'green', true, 2011);
+
+/* Фиолетовая линия (3-я) */
+addCrossover(122, 777, 136, 777, DP, 'purple', 2016, { scissors: true });
+addCrossover(262, 777, 276, 777, DP, 'purple', 2016);
+addCrossover(324, 777, 336, 777, DP, 'purple', 2021, { scissors: true });
+addTailTurnback(364, 777, 384, 777, DP, 'purple', 2026, { build: true, scissors: false });
+addTrackNums(198, 777, DP, 'purple', true, 2016);
+addTrackNums(282, 777, DP, 'purple', true, 2021);
+
 /* ================= ДЕПО ================= */
 function polyFill(poly, color, opacity, set) {
   const sh = new THREE.Shape(poly.map(([x, y]) => { const v = V(x, y); return new THREE.Vector2(v.x, -v.z); }));
@@ -1221,6 +1397,14 @@ function railLink(p, textKey, set, lp) {
   yard([[[598,640,.05],[560,620,.05],[520,600,.05]],[[612,700,.05],[575,660,.05],[530,630,.05]]], S1, 0xe8d24a, .03);
   const oUn = label('', 'sm', V(540, 640, .8));
   S1.push(oUn); regLabel(oUn, () => { oUn.element.textContent = T('unelecTrack'); });
+  const wash1 = bldg(624, 514, 634, 540, .55, 0x38bdf8, S1, .35);
+  const oWash1 = label('', 'sm', wash1.position.clone().add(new THREE.Vector3(0, .85, 0)));
+  S1.push(oWash1); regLabel(oWash1, () => { oWash1.element.textContent = T('washBay'); });
+  const oFirst = label('', 'sm', V(644, 696, .9));
+  S1.push(oFirst); regLabel(oFirst, () => { oFirst.element.textContent = T('firstDepotSt'); });
+  const keshlaSiding = new THREE.Line(new THREE.BufferGeometry().setFromPoints(mkCurve(pts3([[632,520,.05],[646,468,.05],[624,422,.05]])).getPoints(28)), railLineMat);
+  keshlaSiding.computeLineDistances(); scene.add(keshlaSiding); S1.push(keshlaSiding);
+  yard([[[632,696,.05],[636,708,.05]],[[636,696,.05],[632,708,.05]]], S1, 0xc9d1dc, .025);
   portal(635, 714, S1);
   railLink([[628,520,.05],[640,470,.05],[620,428,.05],[596,424,.05]], 'toKeshla', S1);
   const oDep1 = label('', 'dep', V(556, 450, 2.2));
@@ -1238,6 +1422,10 @@ function railLink(p, textKey, set, lp) {
   }
   yard(yp, S2, 0xb7e07a, .03, .7);
   bldg(316, 396, 438, 438, 1.1, 0xaab3c2, S2, .14);
+  [1, 5, 10, 15, 20, 25].forEach((n, i) => S2.push(label(String(n), 'num', V(322 + i * 22.5, 404, 1.25))));
+  const wash2 = bldg(402, 505, 416, 535, .55, 0x9aa3b2, S2, .22);
+  const oWash2 = label('', 'sm', wash2.position.clone().add(new THREE.Vector3(0, .85, 0)));
+  S2.push(oWash2); regLabel(oWash2, () => { oWash2.element.textContent = T('washBay'); });
   bldg(358, 495, 372, 530, .6, 0xaab3c2, S2, .2);
   const oMoto2 = label('', 'sm', V(365, 512, 1));
   S2.push(oMoto2); regLabel(oMoto2, () => { oMoto2.element.textContent = T('motoShort'); });
@@ -1264,6 +1452,12 @@ function railLink(p, textKey, set, lp) {
   scene.add(loop); S3.push(loop);
   const oLoop = label('', 'sm', V(86, 1000, .9));
   S3.push(oLoop); regLabel(oLoop, () => { oLoop.element.textContent = T('turnLoop'); });
+  const wash3 = bldg(90, 905, 102, 932, .55, 0x38bdf8, S3, .32);
+  const oWash3 = label('', 'sm', wash3.position.clone().add(new THREE.Vector3(0, .85, 0)));
+  S3.push(oWash3); regLabel(oWash3, () => { oWash3.element.textContent = T('washBay'); });
+  const balaSiding = new THREE.Line(new THREE.BufferGeometry().setFromPoints(mkCurve(pts3([[136,1003,.05],[153,989,.05],[170,979,.05]])).getPoints(24)), railLineMat);
+  balaSiding.computeLineDistances(); scene.add(balaSiding); S3.push(balaSiding);
+  yard([[[94,882,.05],[98,896,.05]],[[98,882,.05],[94,896,.05]]], S3, 0xc9d1dc, .025);
   portal(96, 872, S3);
   railLink([[134,995,.05],[150,982,.05],[168,972,.05]], 'toBalajari', S3, V(185, 968, .9));
   const oDep3 = label('', 'dep p', V(70, 1055, 2.2));
@@ -1315,7 +1509,7 @@ function buildTrains(Y) {
     const stIds = new Set();
     for (const k of r.segs) {
       if (k === '@F1') {
-        if (Y < 1968) continue;
+        if (Y < 1968 || (Y >= 1988 && Y <= 1992)) continue;
         stIds.add('m28'); stIds.add('xetai');
         const p = fork28XetaiPts.slice();
         if (P.length && P[P.length - 1].distanceTo(p[0]) < .01) p.shift();
@@ -1439,6 +1633,10 @@ function yearEvents(Y) {
   ];
   if (!parts.length && Y === 2026) {
     parts.push(`${T('activeBuild1')} (${T('underConstr')})`, `${T('activeBuild2')} (${T('underConstr')})`);
+  } else if (Y === 1979) {
+    parts.push(T('ev1979Close'));
+  } else if (!parts.length && Y === 1988) {
+    parts.push(T('ev1988Recon'));
   } else if (!parts.length && Y === 2027) {
     parts.push(T('plan2027'));
   } else if (!parts.length && Y === PLAN_YEAR) {
@@ -1451,7 +1649,7 @@ function yearEvents(Y) {
   } else if (rItems.length) {
     kind = 'ren';
     color = 'rgba(255,210,63,.75)';
-  } else if (Y === 2026 || Y === 2027) {
+  } else if (Y === 1988 || Y === 2026 || Y === 2027) {
     kind = 'bld';
   } else if (Y === PLAN_YEAR) {
     kind = 'pln';
@@ -1607,10 +1805,10 @@ function apply() {
     d.objs.forEach(x => x.visible = vis);
   }
   for (const m of misc) {
-    m.obj.visible = Y >= m.from && (!m.build || o.build) && (!m.plan || isPlan) && (!m.afterOnly || splitMode === 'after') && (!m.lbl || o.labels);
+    m.obj.visible = Y >= m.from && (!m.to || Y <= m.to) && (!m.build || o.build) && (!m.plan || isPlan) && (!m.afterOnly || splitMode === 'after') && (!m.beforeOnly || splitMode === 'before') && (!m.lbl || o.labels) && (!m.distOnly || o.dist) && (!m.tunnelOnly || o.tunnel);
   }
 
-  const showForkXetai = splitMode === 'before' && Y >= 1968;
+  const showForkXetai = splitMode === 'before' && Y >= 1968 && !(Y >= 1988 && Y <= 1992);
   fork28XetaiGroup.visible = showForkXetai;
   fork28XetaiShell.visible = showForkXetai && o.tunnel;
 
@@ -1757,6 +1955,10 @@ function renderTab() {
       [`<rect x="4" y="3" width="28" height="14" fill="#d8262a" fill-opacity="0.14" stroke="#d8262a" stroke-width="1.5"/>`, 'Граница территории депо'],
       [`<circle cx="18" cy="10" r="6" fill="#c0392b"/>`, 'Поворотный круг'],
       [`<rect x="10" y="2" width="16" height="16" fill="#5aa0ff" fill-opacity="0.4" stroke="#5aa0ff"/>`, 'Мотодепо'],
+      [ln('#c9d1dc', '', 2) + `<line x1="8" y1="6" x2="28" y2="14" stroke="#e8352e" stroke-width="2"/><line x1="28" y1="6" x2="8" y2="14" stroke="#e8352e" stroke-width="2"/>`, 'Съезд и оборотный тупик'],
+      [`<rect x="6" y="6" width="24" height="8" rx="2" fill="#ffd23f" fill-opacity="0.8"/>`, 'ПТО (пункт технического обслуживания)'],
+      [`<rect x="5" y="4" width="11" height="12" rx="2" fill="#e8352e"/><text x="10.5" y="13" fill="#fff" font-size="8.5" text-anchor="middle" font-weight="700">I</text><rect x="20" y="4" width="11" height="12" rx="2" fill="#e8352e"/><text x="25.5" y="13" fill="#fff" font-size="8.5" text-anchor="middle" font-weight="700">II</text>`, 'Номера главных путей (I / II)'],
+      [ln('#8f9eb5', 'stroke-dasharray="3 3"', 2), 'Ликвидированный путь / пустой тоннель'],
     ] : [
       [`<rect x="10" y="2" width="16" height="16" rx="3" fill="#e8352e"/><text x="18" y="14" fill="#fff" font-size="11" text-anchor="middle" font-weight="700">1</text>`, 'Xəttin nömrəsi'],
       [ln('#e8352e'), 'Əsas yollar (I və II yol)'],
@@ -1775,6 +1977,10 @@ function renderTab() {
       [`<rect x="4" y="3" width="28" height="14" fill="#d8262a" fill-opacity="0.14" stroke="#d8262a" stroke-width="1.5"/>`, 'Depo ərazisinin sərhədi'],
       [`<circle cx="18" cy="10" r="6" fill="#c0392b"/>`, 'Döndərmə dairəsi'],
       [`<rect x="10" y="2" width="16" height="16" fill="#5aa0ff" fill-opacity="0.4" stroke="#5aa0ff"/>`, 'Motodepo'],
+      [ln('#c9d1dc', '', 2) + `<line x1="8" y1="6" x2="28" y2="14" stroke="#e8352e" stroke-width="2"/><line x1="28" y1="6" x2="8" y2="14" stroke="#e8352e" stroke-width="2"/>`, 'Keçid və dönmə tupiki'],
+      [`<rect x="6" y="6" width="24" height="8" rx="2" fill="#ffd23f" fill-opacity="0.8"/>`, 'TXM / PTO (texniki xidmət məntəqəsi)'],
+      [`<rect x="5" y="4" width="11" height="12" rx="2" fill="#e8352e"/><text x="10.5" y="13" fill="#fff" font-size="8.5" text-anchor="middle" font-weight="700">I</text><rect x="20" y="4" width="11" height="12" rx="2" fill="#e8352e"/><text x="25.5" y="13" fill="#fff" font-size="8.5" text-anchor="middle" font-weight="700">II</text>`, 'Əsas yolların nömrələri (I / II)'],
+      [ln('#8f9eb5', 'stroke-dasharray="3 3"', 2), 'Ləğv edilmiş yol / boş tunel'],
     ];
     const facts = LANG === 'ru' ? [
       'Бакинское метро — первый метрополитен в исламском и тюркском мире, а также на всём Ближнем Востоке.',
