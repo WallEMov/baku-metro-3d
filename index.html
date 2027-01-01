@@ -1,0 +1,2149 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060a12">
+<title>Бакинский метрополитен — 3D-схема путевого развития</title>
+<meta name="description" content="Интерактивная 3D-схема путевого развития Бакинского метрополитена: 3 линии, 27 станций, перегоны, депо, переходы, история с 1967 года и узел 28 Мая.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://wallemov.github.io/baku-metro-3d/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="az_AZ">
+<meta property="og:title" content="Бакинский метрополитен — 3D-схема путевого развития">
+<meta property="og:description" content="Интерактивная 3D-схема: 3 линии, 27 станций, перегоны, депо, переходы, история с 1967 года и узел 28 Мая.">
+<link rel="canonical" href="https://wallemov.github.io/baku-metro-3d/">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -113 366 366'%3E%3Cpath fill='%23e11e25' d='m237 0c-5.5 0-10.3 3.6-13 8.8l-41.5 81.2 21.8 42.6c2.2 3.6 5.4 6.1 9 7 1 .3 2.1 .4 3.2 .4h-.2c5.5 0 10.3-3.6 13-8.8L292.1 8.4c2.2-4.1 5.6-6.9 9.6-7.9 1-.2 2.1-.4 3.2-.4H237z'/%3E%3Cpath fill='%23388ac0' d='m148.6 140.2c-5.5 0-10.3-3.6-13-8.8L94.1 50.2l21.8-42.6c2.2-3.6 5.4-6.1 9-7 1-.3 2.1-.4 3.2-.4h-.2c5.5 0 10.3 3.6 13 8.8l62.8 122.9c2.2 4.1 5.6 6.9 9.6 7.9 1 .2 2.1 .4 3.2 .4h-68.2z'/%3E%3Cpath fill='%23039f52' d='m363.2 96.2s-44.3-86.3-44.7-87.2c-2.7-5.3-7.5-8.8-13-8.8h-.3c-1.2-.1-2.2 .1-3.2 .3-3.9 1-7.4 4-9.6 7.9L271.2 49.8l37.8 73.8c7.7 15 26 20.9 40.8 13 14.7-7.6 20.4-25.6 13.4-40.4z'/%3E%3Cpath fill='%23f9e707' d='M121.3 0H60.7c-5.5 0-10.3 3.6-13 8.8L3 96.2c-7 14.9-1.3 32.9 13.3 40.5 14.8 7.8 33.1 2 40.8-13l34.3-67L116.6 7.5c2.2-3.6 5.4-6.1 9-7.1 1-.3 2.1-.4 3.2-.4z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#060a12;
+  --glass:rgba(8,13,22,.62);
+  --glass-hi:rgba(12,19,32,.78);
+  --hair:rgba(255,255,255,.08);
+  --hair-hi:rgba(255,255,255,.16);
+  --ink:#edf2f9;
+  --mute:#8593aa;
+  --soft:#b9c5d6;
+  --red:#e8352e;
+  --green:#22a750;
+  --purple:#a24bc0;
+  --acc:#ffd23f;
+  --blur:blur(16px) saturate(140%);
+  --tl-h:86px;
+}
+body.tl-compact{--tl-h:60px}
+body.tl-hidden{--tl-h:14px}
+
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;height:100dvh;background:var(--bg);color:var(--ink);font:13.5px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#scene{position:fixed;inset:0}
+#scene canvas{display:block;touch-action:none}
+#webglFallback{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;background:var(--bg);z-index:20}
+#webglFallback.show{display:flex}
+#webglFallback>div{max-width:380px;background:var(--glass-hi);border:1px solid var(--hair);border-radius:14px;padding:18px 20px;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+
+/* --- Minimal floating header + inline live metrics --- */
+.top{position:fixed;left:14px;top:14px;display:flex;gap:10px;align-items:center;z-index:5;pointer-events:none;max-width:calc(100vw - 320px)}
+.logo{width:54px;height:28px;border-radius:8px;background:rgba(12,19,32,.68);border:1px solid var(--hair-hi);display:grid;place-items:center;padding:3px 6px;flex:none;box-shadow:0 2px 12px rgba(0,0,0,.35);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.logo svg{width:100%;height:100%;display:block}
+.top h1{margin:0;font-size:14.5px;line-height:1.15;font-weight:600;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 8px rgba(0,0,0,.55)}
+#stats{margin:1px 0 0;color:var(--soft);font-size:11.5px;line-height:1.2;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.78;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+
+/* --- Minimal top-right pill bar --- */
+.top-bar{position:fixed;right:14px;top:14px;z-index:8;display:flex;align-items:center;gap:2px;height:34px;padding:3px 4px;background:var(--glass);border:1px solid var(--hair);border-radius:999px;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:0 6px 24px rgba(0,0,0,.28)}
+.bar-btn,.lang-btn{background:none;border:0;border-radius:999px;height:26px;padding:0 10px;font-size:11.5px;font-weight:500;color:var(--mute);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;transition:background .15s,color .15s}
+.bar-btn svg{width:13px;height:13px;flex:none;opacity:.85}
+.bar-btn:hover,.lang-btn:hover{background:rgba(255,255,255,.07);color:var(--ink)}
+.bar-btn.active{background:rgba(255,255,255,.13);color:var(--ink)}
+.bar-div{width:1px;height:14px;background:var(--hair-hi);margin:0 3px;flex:none}
+.lang-btn{padding:0 8px;font-size:11px;font-weight:600;letter-spacing:.02em}
+.lang-btn.on{background:var(--ink);color:#0b101a}
+.bar-btn:focus-visible,.lang-btn:focus-visible,.icon-btn:focus-visible,.step-btn:focus-visible,.views button:focus-visible,.tabs button:focus-visible{outline:1.5px solid var(--acc);outline-offset:1px}
+
+/* --- Single sleek left popover (#tools) --- */
+.tools{position:fixed;left:14px;top:56px;width:210px;max-height:calc(100dvh - var(--tl-h) - 64px);overflow-y:auto;overscroll-behavior:contain;z-index:6;background:var(--glass);border:1px solid var(--hair);border-radius:14px;padding:10px 12px;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:0 10px 34px rgba(0,0,0,.36);scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.16) transparent;transition:opacity .16s ease,transform .16s ease}
+.tools.hidden{display:none}
+.sec-lbl{margin:0 0 6px;font-size:10px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--mute)}
+.sec-div{height:1px;background:var(--hair);margin:10px 0 9px}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--soft);padding:3.5px 0;cursor:pointer;user-select:none;transition:color .12s}
+.tg:hover{color:var(--ink)}
+.tg input{appearance:none;-webkit-appearance:none;position:relative;width:26px;height:14px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.08);flex:none;cursor:pointer;margin:0;transition:background .16s,border-color .16s}
+.tg input::after{content:"";position:absolute;left:2px;top:2px;width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.72);transition:transform .16s,background .16s}
+.tg input:checked{background:rgba(255,210,63,.28);border-color:rgba(255,210,63,.55)}
+.tg input:checked::after{transform:translateX(12px);background:var(--acc)}
+.tg input:focus-visible{outline:1.5px solid var(--acc);outline-offset:2px}
+.views{display:flex;flex-wrap:wrap;gap:4px}
+.views button{background:rgba(255,255,255,.04);border:1px solid var(--hair);border-radius:7px;padding:4px 8px;font-size:11.5px;color:var(--soft);cursor:pointer;transition:background .14s,border-color .14s,color .14s}
+.views button:hover{background:rgba(255,255,255,.1);border-color:var(--hair-hi);color:var(--ink)}
+
+/* --- Sleek right drawer (#panel) --- */
+#panel{position:fixed;right:14px;top:56px;bottom:var(--tl-h);width:372px;max-width:calc(100vw - 28px);z-index:6;background:var(--glass);border:1px solid var(--hair);border-radius:14px;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:0 10px 36px rgba(0,0,0,.38);display:flex;flex-direction:column;overflow:hidden}
+#panel.hidden{display:none}
+.panel-top{display:flex;align-items:center;border-bottom:1px solid var(--hair);flex:none;padding-right:6px}
+.tabs{display:flex;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-left:4px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:0 0 auto;background:none;border:0;padding:10px 7px;font-size:11.5px;font-weight:500;color:var(--mute);cursor:pointer;border-bottom:1.5px solid transparent;white-space:nowrap;transition:color .14s}
+.tabs button:hover{color:var(--soft)}
+.tabs button.on{color:var(--ink);border-color:var(--acc);font-weight:600}
+.icon-btn{background:none;border:0;border-radius:7px;width:26px;height:26px;display:grid;place-items:center;font-size:16px;line-height:1;color:var(--mute);cursor:pointer;flex:none;transition:background .14s,color .14s}
+.icon-btn:hover{background:rgba(255,255,255,.08);color:var(--ink)}
+
+.pbody{overflow-y:auto;overscroll-behavior:contain;padding:10px 12px 16px;flex:1;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.16) transparent}
+.pbody::-webkit-scrollbar,.tools::-webkit-scrollbar,#info::-webkit-scrollbar{width:5px;height:5px}
+.pbody::-webkit-scrollbar-thumb,.tools::-webkit-scrollbar-thumb,#info::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:99px}
+.pbody h3{margin:14px 0 5px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.pbody h3:first-child{margin-top:2px}
+.pbody p{margin:6px 0;font-size:12.5px;color:var(--soft);line-height:1.5}
+.st{display:flex;align-items:center;gap:8px;padding:4.5px 6px;border-radius:7px;cursor:pointer;font-size:12.5px;color:var(--ink);transition:background .12s}
+.st:hover{background:rgba(255,255,255,.06)}
+.st i{width:7px;height:7px;border-radius:50%;flex:none}
+.st small{margin-left:auto;color:var(--mute);font-size:11px;font-variant-numeric:tabular-nums}
+.st.off{opacity:.36}
+.ev{display:grid;grid-template-columns:72px 1fr;gap:8px;padding:5px 8px;cursor:pointer;font-size:12.5px;border-left:2px solid var(--c,#666);margin:2px 0;border-radius:0 6px 6px 0;transition:background .12s}
+.ev:hover{background:rgba(255,255,255,.055)}
+.ev b{font-weight:500;color:var(--mute);font-size:11.5px;font-variant-numeric:tabular-nums}
+.ren{display:grid;grid-template-columns:72px 1fr;gap:8px;font-size:12.5px;padding:6px 2px;border-bottom:1px solid var(--hair)}
+.ren:last-child{border-bottom:0}
+.ren b{color:var(--mute);font-weight:500;font-size:11.5px;font-variant-numeric:tabular-nums}
+.ren s{color:var(--mute)}
+.per{padding:8px 2px;border-bottom:1px solid var(--hair)}
+.per:last-child{border-bottom:0}
+.per b{color:var(--acc);font-size:11.5px;font-weight:600;letter-spacing:.01em}
+.per p{margin:3px 0 0;font-size:12.5px}
+.lg{display:grid;grid-template-columns:36px 1fr;gap:10px;align-items:center;font-size:12px;color:var(--soft);padding:4.5px 0;border-bottom:1px solid var(--hair)}
+.lg:last-of-type{border-bottom:0}
+.lg svg{width:36px;height:20px}
+.fact{border-left:2px solid rgba(255,210,63,.65);padding:5px 9px;margin:7px 0;background:rgba(255,210,63,.045);font-size:12.5px;color:var(--soft);border-radius:0 6px 6px 0}
+.ghost-btn{background:rgba(255,255,255,.05);border:1px solid var(--hair-hi);border-radius:7px;padding:5px 10px;font-size:12px;color:var(--ink);cursor:pointer;transition:background .14s,border-color .14s}
+.ghost-btn:hover{background:rgba(255,210,63,.14);border-color:rgba(255,210,63,.5)}
+.credit{font-size:11px;color:var(--mute);margin-top:12px;line-height:1.4}
+
+/* --- Compact station card (#info) --- */
+#info{position:fixed;left:14px;bottom:var(--tl-h);width:284px;max-height:calc(100dvh - var(--tl-h) - 68px);overflow-y:auto;overscroll-behavior:contain;z-index:7;background:var(--glass-hi);border:1px solid var(--hair);border-radius:14px;padding:12px 14px;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:0 12px 36px rgba(0,0,0,.44);transition:left .18s ease}
+body.tools-open #info{left:236px}
+#info.hidden{display:none}
+#info h2{margin:0 0 2px;font-size:16px;font-weight:600;line-height:1.2;padding-right:26px;letter-spacing:-.01em}
+#info .badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--soft);margin:2px 0 9px}
+#info .badge i{width:7px;height:7px;border-radius:50%;flex:none}
+#info dl{display:grid;grid-template-columns:88px 1fr;gap:4px 8px;margin:0;font-size:12px;border-top:1px solid var(--hair);padding-top:8px}
+#info dt{color:var(--mute)}
+#info dd{margin:0;color:var(--ink)}
+#info .x{position:absolute;right:8px;top:8px;width:26px;height:26px;border-radius:7px;border:0;background:none;color:var(--mute);cursor:pointer;font-size:17px;line-height:1;display:grid;place-items:center;transition:background .14s,color .14s}
+#info .x:hover{background:rgba(255,255,255,.08);color:var(--ink)}
+#info .nb{cursor:pointer;text-decoration:underline dotted rgba(255,255,255,.35);text-underline-offset:2px}
+#info .nb:hover{color:var(--acc);text-decoration-color:var(--acc)}
+#info .note{margin-top:8px;font-size:12px;color:var(--soft);border-top:1px solid var(--hair);padding-top:7px;line-height:1.45}
+
+#tip{position:fixed;z-index:9;pointer-events:none;background:rgba(8,13,22,.88);border:1px solid var(--hair-hi);border-radius:8px;padding:5px 9px;font-size:11.5px;color:var(--ink);display:none;max-width:260px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 20px rgba(0,0,0,.4)}
+
+/* --- Ultra-minimal centered floating timeline pill --- */
+.tl{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(760px,calc(100vw - 28px));z-index:6;background:var(--glass);border:1px solid var(--hair);border-radius:16px;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:0 8px 32px rgba(0,0,0,.34);padding:8px 12px 7px;display:flex;flex-direction:column;gap:4px}
+.tl.hidden{display:none}
+.tl.compact{padding:6px 10px;border-radius:999px;width:min(540px,calc(100vw - 28px))}
+.tl.compact .tl-sub,.tl.compact .tl-dots,.tl.compact .tl-ticks{display:none}
+.tl-main{display:flex;align-items:center;gap:8px}
+#play{width:28px;height:28px;border-radius:50%;border:0;background:var(--acc);color:#111;font-size:11px;cursor:pointer;display:grid;place-items:center;flex:none;transition:transform .12s,filter .12s}
+#play:hover{filter:brightness(1.06)}
+#play:active{transform:scale(.94)}
+#play:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.step-wrap{display:flex;align-items:center;gap:2px;flex:none}
+.step-btn{width:22px;height:24px;border-radius:6px;border:0;background:none;color:var(--mute);cursor:pointer;display:grid;place-items:center;font-size:16px;line-height:1;padding:0;transition:background .12s,color .12s}
+.step-btn:hover:not(:disabled){background:rgba(255,255,255,.08);color:var(--ink)}
+.step-btn:disabled{opacity:.25;cursor:default}
+.yr{font-size:19px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em;min-width:46px;text-align:center;color:var(--ink);white-space:nowrap}
+.yr.range{font-size:14px;min-width:82px}
+
+.tl-track{position:relative;flex:1;display:flex;flex-direction:column;justify-content:center;padding:4px 0 2px;min-width:0}
+#year{-webkit-appearance:none;appearance:none;width:100%;height:14px;background:transparent;cursor:pointer;margin:0;position:relative;z-index:2;--pct:100%}
+#year::-webkit-slider-runnable-track{height:2px;border-radius:999px;background:linear-gradient(to right,var(--acc) 0%,var(--acc) var(--pct),rgba(255,255,255,.16) var(--pct),rgba(255,255,255,.16) 100%)}
+#year::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:12px;border-radius:50%;background:var(--acc);border:2px solid #0b111c;margin-top:-5px;box-shadow:0 0 0 3px rgba(255,210,63,.18);transition:transform .12s}
+#year:hover::-webkit-slider-thumb{transform:scale(1.15)}
+#year::-moz-range-track{height:2px;border-radius:999px;background:rgba(255,255,255,.16)}
+#year::-moz-range-progress{height:2px;border-radius:999px;background:var(--acc)}
+#year::-moz-range-thumb{width:10px;height:10px;border-radius:50%;background:var(--acc);border:2px solid #0b111c;box-shadow:0 0 0 3px rgba(255,210,63,.18)}
+
+.tl-dots{position:relative;height:8px;margin:0 6px}
+.tl-dot{position:absolute;top:50%;transform:translate(-50%,-50%);width:4px;height:4px;border-radius:50%;border:0;padding:0;background:var(--c,rgba(255,255,255,.4));opacity:.65;cursor:pointer;transition:transform .12s,opacity .12s}
+.tl-dot:hover{opacity:1;transform:translate(-50%,-50%) scale(1.75)}
+.tl-dot.on{opacity:1;background:var(--acc);width:5px;height:5px;box-shadow:0 0 0 2px rgba(255,210,63,.24)}
+.tl-dot.ren{border-radius:1px;transform:translate(-50%,-50%) rotate(45deg)}
+.tl-dot.ren:hover{transform:translate(-50%,-50%) rotate(45deg) scale(1.6)}
+.tl-dot.bld{background:transparent;border:1px solid var(--acc);width:5px;height:5px}
+.tl-dot.pln{width:6px;height:6px;background:var(--c,#a24bc0);opacity:.85}
+
+.tl-ticks{position:relative;height:12px;margin:0 6px}
+.tl-ticks span{position:absolute;top:0;transform:translateX(-50%);font-size:9.5px;color:var(--mute);font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap;opacity:.75;transition:color .12s,opacity .12s}
+.tl-ticks span:first-child{transform:translateX(0)}
+.tl-ticks span:last-child{transform:translateX(-100%)}
+.tl-ticks span:hover,.tl-ticks span.on{color:var(--ink);opacity:1}
+
+.tl-sub{display:flex;align-items:center;gap:6px;padding-left:2px}
+#evs{font-size:11px;color:var(--soft);opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+
+/* --- Refined 3D labels --- */
+.lbl{pointer-events:auto;cursor:pointer;font-size:11px;font-weight:500;color:#f1f5fb;background:rgba(7,12,22,.68);border:1px solid rgba(255,255,255,.11);border-left:2.5px solid var(--c);padding:1.5px 6px;border-radius:5px;white-space:nowrap;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.lbl:hover{background:rgba(24,36,58,.92)}
+.lbl.sel{background:var(--c);border-color:#fff;color:#fff;font-weight:600}
+.lbl.bld{border-style:dashed;color:#cbd4e2}
+.lbl.pln{border-style:dotted;color:#dbe4f2;background:rgba(10,16,28,.58);opacity:.9}
+.st-code{display:inline-block;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;background:rgba(255,255,255,.1);color:#fff;margin-right:5px;letter-spacing:.02em;vertical-align:middle}
+.plan-box{background:rgba(255,255,255,.04);border:1px solid var(--hair-hi);border-radius:10px;padding:9px 11px;margin:6px 0 10px;font-size:11.8px;line-height:1.45;color:var(--soft)}
+.plan-box b{color:var(--ink)}
+.plan-item{display:flex;flex-direction:column;gap:2px;padding:7px 9px;border:1px solid var(--hair);border-left:2.5px solid var(--c);border-radius:7px;background:rgba(255,255,255,.025);margin-bottom:6px;cursor:pointer;transition:background .14s,border-color .14s}
+.plan-item:hover{background:rgba(255,255,255,.07);border-color:var(--hair-hi)}
+.plan-item-head{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12.5px;font-weight:600;color:var(--ink)}
+.plan-item-meta{font-size:10.5px;color:var(--mute)}
+.plan-item-desc{font-size:11.2px;color:var(--soft);line-height:1.38}
+.src-link{display:inline-flex;align-items:center;gap:4px;margin-top:8px;font-size:11px;color:#7cc3ff;text-decoration:none;border-bottom:1px dashed rgba(124,195,255,.45);transition:color .14s,border-color .14s}
+.src-link:hover{color:#fff;border-bottom-color:#fff}
+.plan-srcs{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:6px}
+.dst{font-size:9.5px;color:#99caff;background:rgba(6,11,22,.56);padding:0 4px;border-radius:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dst.warn{color:var(--acc)}
+.dep{font-size:11px;font-weight:600;color:#fff;background:rgba(12,18,30,.78);border:1px solid rgba(232,53,46,.55);border-left:3px solid #e8352e;padding:2.5px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.25;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.dep.g{border-color:rgba(154,163,178,.5);border-left-color:#9aa3b2}
+.dep.p{border-color:rgba(162,75,192,.6);border-left-color:#a24bc0}
+.dep small{display:block;font-weight:400;font-size:9.5px;color:var(--soft)}
+.sm{font-size:10px;color:#d8e1ee;background:rgba(6,11,22,.64);border:1px solid rgba(255,255,255,.08);padding:1px 5px;border-radius:4px;white-space:nowrap}
+.sm.b{color:#7cc3ff}
+.num{font-size:9px;color:#111;background:#f3e6a1;padding:0 3px;border-radius:3px}
+.lnb{font:800 11px/1 Arial,sans-serif;color:#fff;width:18px;height:18px;border-radius:4px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.5)}
+
+@media(max-width:900px){
+  .top{max-width:calc(100vw - 28px);top:10px;left:10px}
+  .top h1{font-size:13.5px}
+  #stats{font-size:10.5px}
+  .top-bar{left:50%;right:auto;transform:translateX(-50%);top:auto;bottom:calc(var(--tl-h) + 2px);height:32px;max-width:calc(100vw - 20px)}
+  .tools{top:auto;left:10px;right:10px;width:auto;bottom:calc(var(--tl-h) + 42px);max-height:40vh}
+  #panel{top:56px;left:10px;right:10px;width:auto;bottom:calc(var(--tl-h) + 42px)}
+  #info,body.tools-open #info{left:10px;right:10px;width:auto;bottom:calc(var(--tl-h) + 42px);max-height:48vh}
+  .tl{bottom:10px;width:calc(100vw - 20px);padding:7px 10px 6px}
+  .tl.compact{width:calc(100vw - 20px)}
+  .tl-ticks{display:none}
+  .yr{font-size:17px;min-width:40px}
+  .yr.range{font-size:12.5px;min-width:72px}
+  .bar-btn span{display:none}
+  .bar-btn{padding:0 8px}
+}
+</style>
+</head>
+<body>
+
+<div id="scene" role="application" aria-label="3D Baku Metro Track Map"></div>
+<div id="webglFallback"><div><h3 id="webglFallbackTitle" style="margin:0 0 8px">WebGL unavailable</h3><p id="webglFallbackMsg" style="margin:0;color:#b9c5d6;font-size:13px"></p><button type="button" class="ghost-btn" style="margin-top:12px" onclick="location.reload()">Обновить / Yenilə</button></div></div>
+
+<div class="top">
+  <div class="logo" aria-label="Bakı Metropoliteni">
+    <svg viewBox="0 0 366.1548 140.21507" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bakı Metropoliteni logo">
+      <path fill="#e11e25" d="m236.98 0c-5.5 0-10.3 3.55-13 8.83l-41.5 81.23 21.8 42.65c2.2 3.55 5.4 6.09 9 7.01 1 .3 2.1 .41 3.2 .41h-.2c.2 0 .3 0 .3 0 5.5 0 10.3-3.55 13-8.83l62.8-122.86c2.2-4.06 5.6-6.9 9.6-7.92 1-.2 2.1-.41 3.2-.41h-68.2z"/>
+      <path fill="#388ac0" d="m148.61 140.22c-5.5 0-10.3-3.55-13-8.83L94.11 50.15l21.8-42.65c2.2-3.55 5.4-6.09 9-7.01 1-.3 2.1-.41 3.2-.41h-.2c.2 0 .3 0 .3 0 5.5 0 10.3 3.55 13 8.83l62.8 122.86c2.2 4.06 5.6 6.9 9.6 7.92 1 .2 2.1 .41 3.2 .41h-68.2z"/>
+      <path fill="#039f52" d="m363.18 96.15s-44.3-86.31-44.7-87.22c-2.7-5.28-7.5-8.83-13-8.83h-.3c-1.2-.1-2.2 .1-3.2 .3-3.9 1.02-7.4 3.96-9.6 7.92l-21.2 41.43c17 33.2 37.8 73.82 37.8 73.82 7.7 15.03 26 20.92 40.8 13 14.7-7.62 20.4-25.59 13.4-40.41z"/>
+      <path fill="#f9e707" d="M121.28 0H60.68c-5.5 0-10.3 3.55-13 8.83-.5 1.02-44.7 87.32-44.7 87.32-7 14.93-1.3 32.9 13.3 40.51 14.8 7.82 33.1 2.03 40.8-13l34.3-67.01s24.8-48.43 25.2-49.14c2.2-3.55 5.4-6.09 9-7.11 1-.3 2.1-.41 3.2-.41z"/>
+    </svg>
+  </div>
+  <div>
+    <h1 id="appTitle"></h1>
+    <div id="stats"></div>
+  </div>
+</div>
+
+<div class="top-bar" id="topBar">
+  <button type="button" class="bar-btn" id="btnToggleTools" aria-expanded="false">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 2 5.2 8 8.4l6-3.2L8 2Z"/><path d="m2 8.2 6 3.2 6-3.2M2 11.2l6 3.2 6-3.2"/></svg>
+    <span id="btnToolsLbl"></span>
+  </button>
+  <button type="button" class="bar-btn" id="btnTogglePanel" aria-expanded="false">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M9.5 2.5v11"/></svg>
+    <span id="btnPanelLbl"></span>
+  </button>
+  <button type="button" class="bar-btn active" id="btnToggleTl" aria-pressed="true">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.2"/></svg>
+    <span id="btnTlLbl"></span>
+  </button>
+  <span class="bar-div" aria-hidden="true"></span>
+  <div id="langSwitch" role="group" aria-label="Language" style="display:flex;gap:1px">
+    <button type="button" class="lang-btn" data-lang="az">AZ</button>
+    <button type="button" class="lang-btn on" data-lang="ru">RU</button>
+  </div>
+</div>
+
+<div class="tools hidden" id="tools">
+  <div class="sec-lbl" id="lblShow"></div>
+  <label class="tg"><span id="tGroundTxt"></span><input type="checkbox" id="tGround" checked></label>
+  <label class="tg"><span id="tTunnelTxt"></span><input type="checkbox" id="tTunnel" checked></label>
+  <label class="tg"><span id="tTrainsTxt"></span><input type="checkbox" id="tTrains" checked></label>
+  <label class="tg"><span id="tDistTxt"></span><input type="checkbox" id="tDist" checked></label>
+  <label class="tg"><span id="tLabelsTxt"></span><input type="checkbox" id="tLabels" checked></label>
+  <label class="tg"><span id="tDepotTxt"></span><input type="checkbox" id="tDepot" checked></label>
+  <label class="tg"><span id="tBuildTxt"></span><input type="checkbox" id="tBuild" checked></label>
+  <label class="tg"><span id="tRotateTxt"></span><input type="checkbox" id="tRotate"></label>
+  <div class="sec-div"></div>
+  <div class="sec-lbl" id="lblCam"></div>
+  <div class="views" id="camBtns"></div>
+</div>
+
+<aside id="panel" class="hidden">
+  <div class="panel-top">
+    <div class="tabs" id="tabs"></div>
+    <button type="button" class="icon-btn" id="btnClosePanel" aria-label="Close">×</button>
+  </div>
+  <div class="pbody" id="pbody"></div>
+</aside>
+
+<div id="info" class="hidden"></div>
+<div id="tip"></div>
+
+<div class="tl" id="timelineBar">
+  <div class="tl-main">
+    <button id="play" type="button" aria-label="Play / Pause">▶</button>
+    <div class="step-wrap">
+      <button type="button" class="step-btn" id="btnPrevYear" aria-label="Previous year">‹</button>
+      <div class="yr" id="yrTxt">2027</div>
+      <button type="button" class="step-btn" id="btnNextYear" aria-label="Next year">›</button>
+    </div>
+    <div class="tl-track">
+      <input type="range" id="year" min="0" max="1" step="1" value="0" aria-label="Year">
+      <div class="tl-dots" id="tlDots"></div>
+      <div class="tl-ticks" id="tlTicks"></div>
+    </div>
+    <button type="button" class="icon-btn" id="btnCompactTl" aria-label="Compact timeline" style="width:24px;height:24px;font-size:14px">—</button>
+  </div>
+  <div class="tl-sub"><div id="evs"></div></div>
+</div>
+
+<script>
+window.__BM3D_OK = false;
+(function () {
+  var shown = false;
+  var savedLang = 'ru';
+  try {
+    var l = localStorage.getItem('bm3d_lang');
+    if (l === 'az' || l === 'ru') savedLang = l;
+    else if ((navigator.language || '').toLowerCase().indexOf('az') === 0) savedLang = 'az';
+  } catch (e) {}
+  var errTxt = savedLang === 'az' ? {
+    title: '3D səhnə yüklənmədi',
+    cdn: 'Three.js kitabxanası CDN-dən yüklənmədi. İnternet bağlantısını, bloklayıcıları yoxlayın və ya brauzeri yeniləyin.',
+    timeout: 'Three.js yüklənməsi çox uzun çəkdi. cdn.jsdelivr.net-ə çıxışı yoxlayın və səhifəni yeniləyin.'
+  } : {
+    title: 'Не удалось загрузить 3D-сцену',
+    cdn: 'Не удалось загрузить библиотеку Three.js с CDN. Проверьте соединение с интернетом, блокировщики или обновите браузер.',
+    timeout: 'Загрузка Three.js заняла слишком много времени. Проверьте доступ к cdn.jsdelivr.net и попробуйте обновить страницу.'
+  };
+  function showLoadErr(msg) {
+    if (window.__BM3D_OK || shown) return;
+    var box = document.getElementById('webglFallback');
+    var ttl = document.getElementById('webglFallbackTitle');
+    var txt = document.getElementById('webglFallbackMsg');
+    if (!box || box.classList.contains('show')) return;
+    shown = true;
+    if (ttl) ttl.textContent = errTxt.title;
+    if (txt) txt.textContent = msg;
+    box.classList.add('show');
+  }
+  window.addEventListener('error', function (e) {
+    var msg = (e && e.message) ? String(e.message) : '';
+    var src = (e && e.target && e.target.src) ? String(e.target.src) : '';
+    if (src.indexOf('jsdelivr') !== -1 || /three|import|module/i.test(msg)) {
+      showLoadErr(errTxt.cdn);
+    }
+  }, true);
+  setTimeout(function () {
+    showLoadErr(errTxt.timeout);
+  }, 15000);
+})();
+</script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+window.__BM3D_OK = true;
+(() => {
+/* ================= ПЕРЕВОДЫ / TƏRCÜMƏLƏR ================= */
+let LANG = 'ru';
+try {
+  const saved = localStorage.getItem('bm3d_lang');
+  if (saved === 'az' || saved === 'ru') LANG = saved;
+  else if ((navigator.language || '').toLowerCase().startsWith('az')) LANG = 'az';
+} catch {}
+
+const I18N = {
+  az: {
+    docTitle: 'Bakı Metropoliteni — 3D yol inkişafı sxemi',
+    appTitle: 'Bakı Metropoliteni',
+    btnTools: 'Qatlar',
+    btnPanel: 'Panel',
+    btnTl: 'Şkala',
+    show: 'Qatlar',
+    tGround: 'Yer səthi',
+    tTunnel: 'Tunel qabıqları',
+    tTrains: 'Qatarlar',
+    tDist: 'Peregon uzunluqları',
+    tLabels: 'Stansiya adları',
+    tDepot: 'Depolar',
+    tBuild: 'Tikilən obyektlər',
+    tRotate: 'Avtomatik fırlanma',
+    cam: 'Kamera',
+    webglErr: 'Brauzerinizdə WebGL aktiv deyil və ya dəstəklənmir. Aparat sürətlənməsini yoxlayın.',
+    views: {
+      all: 'Ümumi',
+      top: 'Yuxarıdan',
+      side: 'Dərinlik',
+      m28: '28 May',
+      tc1: 'TÇ-1',
+      tc2: 'TÇ-2',
+      l3: '3-cü xətt',
+    },
+    tabs: {
+      st: 'Stansiyalar',
+      plan: 'İnkişaf',
+      hist: 'Tarixçə',
+      ren: 'Adlar',
+      leg: 'İşarələr',
+    },
+    stShort: 'st.',
+    kmShort: 'km',
+    lnShort: 'xətt',
+    dpShort: 'depo',
+    underConstr: 'tikilir',
+    underConstr2026: 'tikilir (2026)',
+    plannedLbl: 'layihə (2025–2030)',
+    planTitle: 'Konseptual inkişaf (2025–2030)',
+    planIntro: '2025–2030-cu illər Dövlət Proqramı Bənövşəyi və Yaşıl xətlərdə 10 yeni stansiyanın tikintisini, xətlərin ayrılmasını və depoların inkişafını nəzərdə tutur. AIIB layihəsinin I fazasına «Dərnəgül» və «Xocəsən» depoları, II fazasına isə Y-14 – Y-17 sahəsi daxildir.',
+    planHint: 'Stansiyaya klikləyin — kamera ora uçacaq və kart açılacaq.',
+    planPurpleHdr: 'Bənövşəyi xətt (B-4 – B-8)',
+    planGreenHdr: 'Yaşıl xətt (Y-14 – Y-17, AIIB Faza II)',
+    openedSuffix: 'açılıb',
+    underground: 'Yeraltı',
+    groundSt: 'Yerüstü',
+    steepNote: '62‰ — keçmiş SSRİ-də ən dik qalxma',
+    transferLbl: 'keçid',
+    serviceLbl: 'xidməti birləşdirici xətt',
+    motoDepot: 'Motodepo',
+    motoShort: 'Moto',
+    turntable: 'Döndərmə dairəsi',
+    depotFac: 'Depo qurğuları',
+    unelecTrack: 'Elektrikləşdirilməmiş yollar',
+    toKeshla: 'Keşlə d/y stansiyasına',
+    toBalajari: 'Balacarı d/y stansiyasına',
+    tc1Title: '«N. Nərimanov adına» TÇ-1',
+    tc1Sub: 'Elektrodepo · 1967',
+    tc2Title: '«Dərnəgül» TÇ-2',
+    tc2Sub: 'tikilir',
+    tc3Title: 'Xocəsən TÇ-3',
+    tc3Sub: 'Elektrodepo · 2022',
+    turnLoop: 'Dönmə halqası',
+    lines: {
+      red: '1-ci xətt',
+      green: '2-ci xətt',
+      purple: '3-cü xətt',
+    },
+    stHint: 'Stansiyanın üzərinə klikləyin — kamera ora uçur və kart açılır. Siyahıdakı solğun stansiyalar seçilmiş ildə hələ açılmayıb.',
+    histTitle: 'Açılışlar xronologiyası',
+    histHint: 'Sətrə klikləyin — zaman şkalası həmin ilə keçəcək.',
+    activeBuild: 'Aktiv tikinti',
+    activeBuild1: '8 Noyabr – 20 Sentyabr (3-cü xəttin davamı)',
+    activeBuild2: '«Dərnəgül» elektrodeposu TÇ-2',
+    plan2027: 'Gözlənilən: B-4 («20 Sentyabr») stansiyasının açılışı və xətlərin ayrılmasının tamamlanması (2027)',
+    plan2030: 'Konseptual inkişaf (2030–2045): 10 yeni stansiya (B-4–B-8, Y-14–Y-17)',
+    renTitle: 'Stansiyaların adlarının dəyişməsi',
+    renHint: 'Zaman şkalasını dəyişdikdə 3D modeldəki adlar da həmin ilin adına çevrilir.',
+    legTitle: 'Şərti işarələr',
+    factsTitle: 'Maraqlı faktlar',
+    aboutTitle: 'Model haqqında',
+    aboutP1: 'Model sxematikdir: stansiyaların mövqeyi yol inkişafı sxeminə əsaslanır, real coğrafi yerləşmə və dərinlik deyil. 1-ci və 2-ci xətt eyni şərti dərinlikdə, 3-cü xətt onların altından keçən daha dərin səviyyədə göstərilib. Qatarların uzunluğu oxunaqlılıq üçün böyüdülüb.',
+    aboutP2: 'İdarə: sol düymə — fırlat, sağ düymə / iki barmaq — sürüşdür, təkər — yaxınlaşdır. Klaviatura: WASD — xəritədə hərəkət, Boşluq — oynat, ←/→ — illər.',
+    credit: 'Mənbə: «Bakı metropoliteninin yol inkişafı sxemi» (Baku Metro Track Map), versiya 4.01a, 2025 · © 2005–2014 Vladislav Prudnikov · © 2024–2025 bakinskiy.mawinist, ButanAnim.',
+    infoOpen: 'Açılış',
+    infoType: 'Tipi',
+    infoNames: 'Adları',
+    infoNb: 'Qonşu',
+    infoTr: 'Keçid',
+    infoSrc: 'Mənbə',
+    infoClose: 'Bağla',
+    histTunnelNizami: 'Nizami → 28 May tuneli (bölünmədən əvvəl)',
+  },
+  ru: {
+    docTitle: 'Бакинский метрополитен — 3D-схема путевого развития',
+    appTitle: 'Бакинский метрополитен',
+    btnTools: 'Слои',
+    btnPanel: 'Панель',
+    btnTl: 'Шкала',
+    show: 'Слои',
+    tGround: 'Поверхность',
+    tTunnel: 'Тоннели',
+    tTrains: 'Поезда',
+    tDist: 'Длины перегонов',
+    tLabels: 'Подписи',
+    tDepot: 'Депо',
+    tBuild: 'Стройка',
+    tRotate: 'Автоповорот',
+    cam: 'Камера',
+    webglErr: 'WebGL недоступен или отключён в браузере. Проверьте аппаратное ускорение.',
+    views: {
+      all: 'Обзор',
+      top: 'Сверху',
+      side: 'Глубина',
+      m28: '28 Мая',
+      tc1: 'ТЧ-1',
+      tc2: 'ТЧ-2',
+      l3: '3-я линия',
+    },
+    tabs: {
+      st: 'Станции',
+      plan: 'Развитие',
+      hist: 'История',
+      ren: 'Названия',
+      leg: 'Легенда',
+    },
+    stShort: 'ст.',
+    kmShort: 'км',
+    lnShort: 'лин.',
+    dpShort: 'депо',
+    underConstr: 'строится',
+    underConstr2026: 'строится (2026)',
+    plannedLbl: 'проект (2025–2030)',
+    planTitle: 'Концептуальное развитие (2025–2030)',
+    planIntro: 'Госпрограмма на 2025–2030 гг. предусматривает строительство 10 новых станций на Фиолетовой и Зелёной линиях, разделение линий и развитие депо. Фаза I проекта AIIB — депо «Дарнагюль» и «Ходжасан», Фаза II — продление Зелёной линии Y-14 – Y-17.',
+    planHint: 'Нажмите на станцию — камера перелетит к ней и откроется карточка.',
+    planPurpleHdr: 'Фиолетовая линия (B-4 – B-8)',
+    planGreenHdr: 'Зелёная линия (Y-14 – Y-17, AIIB Фаза II)',
+    openedSuffix: 'откр.',
+    underground: 'Подземная',
+    groundSt: 'Наземная',
+    steepNote: '62‰ — самый крутой уклон среди метрополитенов бывшего СССР',
+    transferLbl: 'переход',
+    serviceLbl: 'служебная соединительная ветвь',
+    motoDepot: 'Мотодепо',
+    motoShort: 'Мото',
+    turntable: 'Поворотный круг',
+    depotFac: 'Сооружения депо',
+    unelecTrack: 'Неэлектрифицированные пути',
+    toKeshla: 'К ж/д станции Кешля',
+    toBalajari: 'К ж/д станции Баладжары',
+    tc1Title: 'ТЧ-1 им. Н. Нариманова',
+    tc1Sub: 'Электродепо · 1967',
+    tc2Title: 'ТЧ-2 «Дарнагюль»',
+    tc2Sub: 'строится',
+    tc3Title: 'ТЧ-3 «Ходжасан»',
+    tc3Sub: 'Электродепо · 2022',
+    turnLoop: 'Оборотное кольцо',
+    lines: {
+      red: '1-я линия',
+      green: '2-я линия',
+      purple: '3-я линия',
+    },
+    stHint: 'Нажмите на станцию — камера наведётся на неё и откроется карточка. Полупрозрачные пункты в списке ещё не открыты на выбранный год.',
+    histTitle: 'Хронология открытий',
+    histHint: 'Нажмите на строку — шкала времени переключится на соответствующий год.',
+    activeBuild: 'Текущее строительство',
+    activeBuild1: '8 Ноября – 20 Сентября (продолжение 3-й линии)',
+    activeBuild2: 'Электродепо ТЧ-2 «Дарнагюль»',
+    plan2027: 'Ожидается: открытие B-4 («20 Сентября») и завершение разделения линий (2027)',
+    plan2030: 'Концептуальное развитие (2030–2045): 10 новых станций (B-4–B-8, Y-14–Y-17)',
+    renTitle: 'Переименования станций',
+    renHint: 'При переключении шкалы времени названия в 3D-модели обновляются на выбранный год.',
+    legTitle: 'Условные обозначения',
+    factsTitle: 'Интересные факты',
+    aboutTitle: 'О модели',
+    aboutP1: 'Модель схематична: положение станций опирается на схему путевого развития, а не на реальную географию и глубины. 1-я и 2-я линии показаны на одном условном уровне, 3-я линия — глубже под ними. Длина поездов увеличена для наглядности.',
+    aboutP2: 'Управление: левая кнопка — вращение, правая / два пальца — панорамирование, колёсико — масштаб. Клавиатура: WASD — перемещение по карте, Пробел — пуск, ←/→ — шаги по годам.',
+    credit: 'Источник: «Схема путевого развития Бакинского метрополитена» (Baku Metro Track Map), версия 4.01a, 2025 · © 2005–2014 Владислав Прудников · © 2024–2025 bakinskiy.mawinist, ButanAnim.',
+    infoOpen: 'Открытие',
+    infoType: 'Тип',
+    infoNames: 'Названия',
+    infoNb: 'Соседи',
+    infoTr: 'Переход',
+    infoSrc: 'Источник',
+    infoClose: 'Закрыть',
+    histTunnelNizami: 'Тоннель Низами → 28 Мая (до разделения)',
+  }
+};
+
+const T = key => I18N[LANG][key] ?? I18N.az[key] ?? key;
+const lineName = k => I18N[LANG].lines[k];
+const $ = id => document.getElementById(id);
+
+/* ================= КООРДИНАТЫ И ЛИНИИ ================= */
+const S = 10, CX = 430, CZ = 800;
+const V = (x, y, d = 0) => new THREE.Vector3((x - CX) / S, d, (y - CZ) / S);
+const DR = -3, DG = -3, DP = -5.5;
+
+const LINES = {
+  red:    { no: 1, css: '#e8352e', hex: 0xe8352e },
+  green:  { no: 2, css: '#22a750', hex: 0x22a750 },
+  purple: { no: 3, css: '#a24bc0', hex: 0xa24bc0 },
+};
+
+/* ================= СТАНЦИИ ================= */
+const ST = [
+  { id:'icheri', line:'red', x:462, y:990, d:DR, a:90, open:'1967-11-25',
+    names:{ az:[['1967-11-25','Bakı Soveti'],['2007-04-25','İçərişəhər']], ru:[['1967-11-25','Баксовет'],['2007-04-25','Ичеришехер']] },
+    note:{ az:'1-ci xəttin son stansiyası.', ru:'Конечная станция 1-й линии.' } },
+  { id:'sahil', line:'red', x:462, y:920, d:DR, a:90, open:'1967-11-25',
+    names:{ az:[['1967-11-25','26 Bakı Komissarı'],['1992-04-09','Sahil']], ru:[['1967-11-25','26 Бакинских Комиссаров'],['1992-04-09','Сахиль']] } },
+  { id:'m28', line:'red', x:463, y:840, d:DR, a:90, open:'1967-11-25',
+    names:{ az:[['1967-11-25','28 Aprel'],['1992-04-09','28 May']], ru:[['1967-11-25','28 Апреля'],['1992-04-09','28 Мая']] },
+    tr:'cc',
+    note:{ az:'Cəfər Cabbarlı stansiyası ilə keçid qovşağı. Çəngəlvari hərəkətin iki ayrı xəttə bölündüyü nöqtə.', ru:'Пересадочный узел со станцией Джафар Джаббарлы. Точка разделения вилочного движения на две отдельные линии.' } },
+  { id:'genclik', line:'red', x:510, y:742, d:DR, a:0, open:'1967-11-25',
+    names:{ az:[['1967-11-25','Gənclik']], ru:[['1967-11-25','Гянджлик']] } },
+  { id:'nariman', line:'red', x:595, y:742, d:DR, a:0, open:'1967-11-25',
+    names:{ az:[['1967-11-25','Nəriman Nərimanov']], ru:[['1967-11-25','Нариман Нариманов']] },
+    note:{ az:'Bakmil qolunun ayrıldığı stansiya; TÇ-1 deposuna çıxış buradan.', ru:'Станция ответвления ветки на Бакмил; отсюда выход в электродепо ТЧ-1.' } },
+  { id:'bakmil', line:'red', x:636, y:684, d:0.05, a:90, ground:true, open:'1970-09-25',
+    names:{ az:[['1970-09-25','Depo'],['1979-03-28','Elektrozavod'],['1993-01-01','Bakmil']], ru:[['1970-09-25','Депо'],['1979-03-28','Электрозавод'],['1993-01-01','Бакмил']] },
+    note:{ az:'Nəriman Nərimanovdan ayrılan qol xəttinin stansiyası, «N. Nərimanov adına» TÇ-1 deposunun yanında. Xəritədəki qeyd: 1-ci stansiya «Depo».', ru:'Станция ответвления от Наримана Нариманова рядом с депо ТЧ-1 им. Н. Нариманова. Пометка на схеме: 1-я станция «Депо».' } },
+  { id:'ulduz', line:'red', x:675, y:742, d:DR, a:0, open:'1970-04-17',
+    names:{ az:[['1970-04-17','Ulduz']], ru:[['1970-04-17','Улдуз']] } },
+  { id:'koroglu', line:'red', x:760, y:742, d:DR, a:0, open:'1972-11-06',
+    names:{ az:[['1972-11-06','Məşədi Əzizbəyov'],['2011-12-30','Koroğlu']], ru:[['1972-11-06','Мешади Азизбеков'],['2011-12-30','Кёроглу']] } },
+  { id:'qq', line:'red', x:798, y:784, d:DR, a:90, open:'1972-11-06',
+    names:{ az:[['1972-11-06','Avrora'],['1992-04-27','Qara Qarayev']], ru:[['1972-11-06','Аврора'],['1992-04-27','Гара Гараев']] } },
+  { id:'neft', line:'red', x:798, y:822, d:DR, a:90, open:'1972-11-06',
+    names:{ az:[['1972-11-06','Neftçilər']], ru:[['1972-11-06','Нефтчиляр']] } },
+  { id:'xd', line:'red', x:798, y:885, d:DR, a:90, open:'1989-04-28',
+    names:{ az:[['1989-04-28','Xalqlar Dostluğu']], ru:[['1989-04-28','Халглар Достлугу']] } },
+  { id:'ehmedli', line:'red', x:798, y:940, d:DR, a:90, open:'1989-04-28',
+    names:{ az:[['1989-04-28','Əhmədli']], ru:[['1989-04-28','Ахмедли']] } },
+  { id:'ha', line:'red', x:798, y:998, d:DR, a:90, open:'2002-12-10',
+    names:{ az:[['2002-12-10','Həzi Aslanov']], ru:[['2002-12-10','Ази Асланов']] },
+    note:{ az:'1-ci xəttin son stansiyası.', ru:'Конечная станция 1-й линии.' } },
+
+  { id:'xetai', line:'green', x:545, y:790, d:DG, a:0, open:'1968-02-22',
+    names:{ az:[['1968-02-22','Şaumyan'],['1990-05-11','Xətai']], ru:[['1968-02-22','Шаумян'],['1990-05-11','Хатаи']] },
+    note:{ az:'2-ci xəttin son stansiyası.', ru:'Конечная станция 2-й линии.' } },
+  { id:'cc', line:'green', x:449, y:840, d:DG, a:90, open:'1993-10-27',
+    names:{ az:[['1993-10-27','Cəfər Cabbarlı']], ru:[['1993-10-27','Джафар Джаббарлы']] },
+    tr:'m28',
+    note:{ az:'II yol üzrə 27.10.1993, I yol üzrə 16.12.2008 açılıb. 28 May stansiyası ilə keçid.', ru:'Открыта по II пути 27.10.1993, по I пути 16.12.2008. Пересадка на станцию 28 Мая.' } },
+  { id:'nizami', line:'green', x:400, y:885, d:DG, a:0, open:'1976-12-31',
+    names:{ az:[['1976-12-31','Nizami']], ru:[['1976-12-31','Низами']] },
+    note:{ az:'Nizami – Elmlər Akademiyası peregonunda keçmiş SSRİ metropolitenləri arasında ən dik qalxma var (62‰).', ru:'На перегоне Низами – Элмляр Академиясы находится самый крутой уклон среди метрополитенов бывшего СССР (62‰).' } },
+  { id:'elmler', line:'green', x:350, y:885, d:DG, a:0, open:'1985-12-31',
+    names:{ az:[['1985-12-31','Elmlər Akademiyası']], ru:[['1985-12-31','Элмляр Академиясы']] },
+    note:{ az:'Nizami – Elmlər Akademiyası peregonunda keçmiş SSRİ metropolitenləri arasında ən dik qalxma var (62‰).', ru:'На перегоне Низами – Элмляр Академиясы находится самый крутой уклон среди метрополитенов бывшего СССР (62‰).' } },
+  { id:'inshaat', line:'green', x:295, y:885, d:DG, a:0, open:'1985-12-31',
+    names:{ az:[['1985-12-31','İnşaatçılar']], ru:[['1985-12-31','Иншаатчылар']] } },
+  { id:'yanvar', line:'green', x:230, y:818, d:DG, a:90, open:'1985-12-31',
+    names:{ az:[['1985-12-31','XI Qızıl Ordu Meydanı'],['1992-04-27','20 Yanvar']], ru:[['1985-12-31','XI Красной Армии'],['1992-04-27','20 Января']] } },
+  { id:'memar', line:'green', x:230, y:765, d:DG, a:90, open:'1985-12-31',
+    names:{ az:[['1985-12-31','Memar Əcəmi']], ru:[['1985-12-31','Мемар Аджеми']] },
+    tr:'memar2',
+    note:{ az:'Memar Əcəmi-2 (3-cü xətt) ilə keçid. 2-ci və 3-cü xətt arasında xidməti birləşdirici yol.', ru:'Пересадка на Мемар Аджеми-2 (3-я линия). Служебная соединительная ветвь между 2-й и 3-й линиями.' } },
+  { id:'nesimi', line:'green', x:290, y:690, d:DG, a:0, open:'2008-10-09',
+    names:{ az:[['2008-10-09','Nəsimi']], ru:[['2008-10-09','Насими']] } },
+  { id:'azadliq', line:'green', x:345, y:690, d:DG, a:0, open:'2009-12-30',
+    names:{ az:[['2009-12-30','Azadlıq prospekti']], ru:[['2009-12-30','Азадлыг проспекти']] },
+    note:{ az:'Davamında «Dərnəgül» TÇ-2 deposuna gedən birləşdirici yol (tikilir).', ru:'Далее соединительная ветвь в строящееся электродепо ТЧ-2 «Дарнагюль».' } },
+  { id:'dernegul', line:'green', x:480, y:690, d:DG, a:0, open:'2011-06-29',
+    names:{ az:[['2011-06-29','Dərnəgül']], ru:[['2011-06-29','Дарнагюль']] },
+    note:{ az:'2-ci xəttin son stansiyası.', ru:'Конечная станция 2-й линии.' } },
+
+  { id:'xocesen', line:'purple', x:60, y:1015, d:DP, a:140, open:'2022-12-23',
+    names:{ az:[['2022-12-23','Xocəsən']], ru:[['2022-12-23','Ходжасан']] },
+    note:{ az:'3-cü xəttin son stansiyası; Xocəsən elektrodeposu (TÇ-3) yanında. Depodan Balacarı d/y stansiyasına birləşdirici yol var.', ru:'Конечная станция 3-й линии рядом с электродепо ТЧ-3 «Ходжасан». Из депо есть ветвь к ж/д станции Баладжары.' } },
+  { id:'avto', line:'purple', x:150, y:777, d:DP, a:0, open:'2016-04-19',
+    names:{ az:[['2016-04-19','Avtovağzal']], ru:[['2016-04-19','Автовокзал']] } },
+  { id:'memar2', line:'purple', x:248, y:777, d:DP, a:0, open:'2016-04-19',
+    names:{ az:[['2016-04-19','Memar Əcəmi-2']], ru:[['2016-04-19','Мемар Аджеми-2']] },
+    tr:'memar',
+    note:{ az:'Memar Əcəmi (2-ci xətt) ilə keçid.', ru:'Пересадка на станцию Мемар Аджеми (2-я линия).' } },
+  { id:'noyabr', line:'purple', x:310, y:777, d:DP, a:0, open:'2021-05-31',
+    names:{ az:[['2021-05-31','8 Noyabr']], ru:[['2021-05-31','8 Ноября']] },
+    note:{ az:'Hazırda 3-cü xəttin son stansiyası. Davamında 20 Sentyabr stansiyası tikilir.', ru:'Действующая конечная станция 3-й линии. Далее строится станция 20 Сентября.' } },
+  { id:'s20sentyabr', line:'purple', code:'B-4', x:352, y:777, d:DP, a:0, build:true, open:'2026-12-31',
+    names:{ az:[['2026-12-31','20 Sentyabr']], ru:[['2026-12-31','20 Сентября']] },
+    note:{ az:'Şərti kodu: B-4. 8 Noyabr stansiyasının davamında tikilən stansiya — xəritədə «20 Sentyabr» kimi göstərilib.', ru:'Условный код: B-4. Строящаяся станция за «8 Ноября» — на схеме обозначена как «20 Сентября».' },
+    src:{ url:'https://azertag.az/en/xeber/10_new_metro_stations_to_be_built_in_baku-3363207', label:{ az:'AZƏRTAC — Bakıda 10 yeni stansiya (2025–2030)', ru:'AZƏRTAC — 10 новых станций в Баку (2025–2030)' } } },
+
+  /* --- Концептуальное развитие (2025–2030) / Konseptual inkişaf --- */
+  { id:'b5', line:'purple', code:'B-5', x:400, y:904, d:DP, a:0, plan:true, open:'2030-01-01', planYear:'2030', tr:'nizami',
+    names:{ az:[['2030-01-01','B-5 (Nizami-2)']], ru:[['2030-01-01','B-5 (Низами-2)']] },
+    note:{ az:'29 dekabr 2026-cı ildə Dramteatr ilə «Nizami» arasında (H. Hüseynzadə və S. Rəhimov küç. kəsişməsi, Beşmərtəbənin üstü) ilk sahə hasarlanmağa başlanıb. Mərkəzi parka, Qış bulvarına və Beşmərtəbəyə çıxışlar, «Nizami»yə keçid. Planlaşdırılan açılış — 2030.', ru:'29 декабря 2026 года начали огораживать первую площадку между Драмтеатром и «Низами» (перекрёсток ул. Гамидаги Гусейнзаде и Сулеймана Рагимова, выше Бешмяртябя). Выходы к Центральному парку, Зимнему бульвару и Бешмяртябя, переход на «Низами». Плановое открытие — 2030.' },
+    src:{ url:'https://caliber.az/post/opredeleno-tochnoe-mestoraspolozhenie-budushej-stancii-bakmetropolitena', label:{ az:'Caliber.az — B-5 stansiyasının yeri və 2030 planı', ru:'Caliber.az — местоположение B-5 и план открытия на 2030 г.' } } },
+  { id:'b6a', line:'purple', code:'B-6A', x:478, y:920, d:DP, a:90, plan:true, open:'2030-01-01', planYear:'2025–2030', tr:'sahil',
+    names:{ az:[['2030-01-01','B-6A (Sahil-2)']], ru:[['2030-01-01','B-6A (Сахиль-2)']] },
+    note:{ az:'«Sahil» parkının altında Qırmızı xəttin «Sahil» stansiyasına keçidlə planlaşdırılır.', ru:'Планируется под парком «Сахиль» с пересадкой на станцию «Сахиль» Красной линии.' },
+    src:{ url:'https://azertag.az/en/xeber/10_new_metro_stations_to_be_built_in_baku-3363207', label:{ az:'AZƏRTAC — 2025–2030 Dövlət Proqramı', ru:'AZƏRTAC — Госпрограмма на 2025–2030 гг.' } } },
+  { id:'b6b', line:'purple', code:'B-6B', x:512, y:856, d:DP, a:-60, plan:true, open:'2030-01-01', planYear:'2025–2030',
+    names:{ az:[['2030-01-01','B-6B']], ru:[['2030-01-01','B-6B']] },
+    note:{ az:'«Sahil» və «Xətai» arasında ADY QSC-nin keçmiş vaqon parkının yerində planlaşdırılır.', ru:'Планируется на месте бывшего вагонного парка ЗАО «Азербайджанские железные дороги» между «Сахиль» и «Хатаи».' },
+    src:{ url:'https://azertag.az/en/xeber/10_new_metro_stations_to_be_built_in_baku-3363207', label:{ az:'AZƏRTAC — 2025–2030 Dövlət Proqramı', ru:'AZƏRTAC — Госпрограмма на 2025–2030 гг.' } } },
+  { id:'b7', line:'purple', code:'B-7', x:545, y:808, d:DP, a:0, plan:true, open:'2030-01-01', planYear:'2025–2030', tr:'xetai',
+    names:{ az:[['2030-01-01','B-7 (Xətai-2)']], ru:[['2030-01-01','B-7 (Хатаи-2)']] },
+    note:{ az:'«Xətai» stansiyasının yanında Yaşıl xəttə keçidlə planlaşdırılır.', ru:'Планируется рядом со станцией «Хатаи» с пересадкой на Зелёную линию.' },
+    src:{ url:'https://azertag.az/en/xeber/10_new_metro_stations_to_be_built_in_baku-3363207', label:{ az:'AZƏRTAC — 2025–2030 Dövlət Proqramı', ru:'AZƏRTAC — Госпрограмма на 2025–2030 гг.' } } },
+  { id:'b8', line:'purple', code:'B-8', x:635, y:778, d:DP, a:0, plan:true, open:'2030-01-01', planYear:'2025–2030',
+    names:{ az:[['2030-01-01','B-8 (Ağ Şəhər)']], ru:[['2030-01-01','B-8 (Аг Шехер)']] },
+    note:{ az:'Ağ Şəhər rayonunda Babək prospektinə çıxışla planlaşdırılır.', ru:'Планируется в районе Белого города (Аг Шехер) с выходом на проспект Бабека.' },
+    src:{ url:'https://azertag.az/en/xeber/10_new_metro_stations_to_be_built_in_baku-3363207', label:{ az:'AZƏRTAC — 2025–2030 Dövlət Proqramı', ru:'AZƏRTAC — Госпрограмма на 2025–2030 гг.' } } },
+
+  { id:'y14', line:'green', code:'Y-14', x:605, y:838, d:DG, a:0, plan:true, open:'2030-01-01', planYear:'2025–2030',
+    names:{ az:[['2030-01-01','Y-14 (Ağ Şəhər)']], ru:[['2030-01-01','Y-14 (Аг Шехер)']] },
+    note:{ az:'AIIB layihəsinin II fazası: Ağ Şəhərdə / 8 Noyabr prospekti boyunca planlaşdırılır.', ru:'Фаза II проекта AIIB: планируется в Аг Шехер / вдоль пр. 8 Ноября.' },
+    src:{ url:'https://www.aiib.org/en/projects/details/2026/_download/Azerbaijan/Updated-PSI-P001107-Azerbaijan-Baku-Metro-Expansion-Project-Green-Line.pdf', label:{ az:'AIIB — Layihə P001107 (Yaşıl xətt, PDF)', ru:'AIIB — Проект P001107 (Зелёная линия, PDF)' } } },
+  { id:'y15', line:'green', code:'Y-15', x:668, y:892, d:DG, a:0, plan:true, open:'2030-01-01', planYear:'2025–2030',
+    names:{ az:[['2030-01-01','Y-15 (Neftebaza)']], ru:[['2030-01-01','Y-15 (Нефтебаза)']] },
+    note:{ az:'AIIB layihəsinin II fazası: «Neftebaza» sənaye zonasında planlaşdırılır.', ru:'Фаза II проекта AIIB: планируется в промзоне «Нефтебаза».' },
+    src:{ url:'https://www.aiib.org/en/projects/details/2026/_download/Azerbaijan/Updated-PSI-P001107-Azerbaijan-Baku-Metro-Expansion-Project-Green-Line.pdf', label:{ az:'AIIB — Layihə P001107 (Yaşıl xətt, PDF)', ru:'AIIB — Проект P001107 (Зелёная линия, PDF)' } } },
+  { id:'y16', line:'green', code:'Y-16', x:732, y:955, d:DG, a:0, plan:true, open:'2030-01-01', planYear:'2025–2030',
+    names:{ az:[['2030-01-01','Y-16 (Nargilə)']], ru:[['2030-01-01','Y-16 (Наргиля)']] },
+    note:{ az:'AIIB layihəsinin II fazası: 8 Noyabr prospekti / Nargilə dairəsi yaxınlığında.', ru:'Фаза II проекта AIIB: у пр. 8 Ноября / кольца Наргиля.' },
+    src:{ url:'https://www.aiib.org/en/projects/details/2026/_download/Azerbaijan/Updated-PSI-P001107-Azerbaijan-Baku-Metro-Expansion-Project-Green-Line.pdf', label:{ az:'AIIB — Layihə P001107 (Yaşıl xətt, PDF)', ru:'AIIB — Проект P001107 (Зелёная линия, PDF)' } } },
+  { id:'y17', line:'green', code:'Y-17', x:782, y:998, d:DG, a:90, plan:true, open:'2030-01-01', planYear:'2025–2030', tr:'ha',
+    names:{ az:[['2030-01-01','Y-17 (Həzi Aslanov-2)']], ru:[['2030-01-01','Y-17 (Ази Асланов-2)']] },
+    note:{ az:'AIIB layihəsinin II fazası: əvvəllər qismən tikilib; yenidən layihələndirmə ilə tamamlanması və «Həzi Aslanov» stansiyasına keçid.', ru:'Фаза II проекта AIIB: частично построена ранее; достройка с перепроектированием и пересадкой на «Ази Асланов».' },
+    src:{ url:'https://www.aiib.org/en/projects/details/2026/_download/Azerbaijan/Updated-PSI-P001107-Azerbaijan-Baku-Metro-Expansion-Project-Green-Line.pdf', label:{ az:'AIIB — Layihə P001107 (Yaşıl xətt, PDF)', ru:'AIIB — Проект P001107 (Зелёная линия, PDF)' } } },
+];
+const SM = Object.fromEntries(ST.map(s => [s.id, s]));
+
+/* ================= ПЕРЕГОНЫ (м) ================= */
+const SEG = [
+  { id:'R1', line:'red', a:'icheri', b:'sahil', len:1251, open:'1967-11-25', p:[[462,990,DR],[462,920,DR]] },
+  { id:'R2', line:'red', a:'sahil', b:'m28', len:963, open:'1967-11-25', p:[[462,920,DR],[463,840,DR]] },
+  { id:'R3', line:'red', a:'m28', b:'genclik', len:2372, open:'1967-11-25', p:[[463,840,DR],[463,770,DR],[466,752,DR],[480,742,DR],[510,742,DR]] },
+  { id:'R4', line:'red', a:'genclik', b:'nariman', len:1660, open:'1967-11-25', p:[[510,742,DR],[595,742,DR]] },
+  { id:'R5', line:'red', a:'nariman', b:'ulduz', len:2328, open:'1970-04-17', p:[[595,742,DR],[675,742,DR]] },
+  { id:'R6', line:'red', a:'ulduz', b:'koroglu', len:2430, open:'1972-11-06', p:[[675,742,DR],[760,742,DR]] },
+  { id:'R7', line:'red', a:'koroglu', b:'qq', len:1950, open:'1972-11-06', p:[[760,742,DR],[780,742,DR],[793,748,DR],[798,760,DR],[798,784,DR]] },
+  { id:'R8', line:'red', a:'qq', b:'neft', len:1117, open:'1972-11-06', p:[[798,784,DR],[798,822,DR]] },
+  { id:'R9', line:'red', a:'neft', b:'xd', len:1663, open:'1989-04-28', p:[[798,822,DR],[798,885,DR]] },
+  { id:'R10', line:'red', a:'xd', b:'ehmedli', len:1398, open:'1989-04-28', p:[[798,885,DR],[798,940,DR]] },
+  { id:'R11', line:'red', a:'ehmedli', b:'ha', len:1360, open:'2002-12-10', p:[[798,940,DR],[798,998,DR]] },
+  { id:'RB', line:'red', a:'nariman', b:'bakmil', len:1400, lenNote:{ az:'1,4 km (açılış cədvəlinə görə)', ru:'1,4 км (по таблице открытий)' }, open:'1970-09-25', p:[[595,742,DR],[615,742,-2.7],[628,736,-1.6],[634,722,-0.5],[635,712,0.05],[636,684,0.05]] },
+
+  { id:'G1', line:'green', a:'cc', b:'xetai', len:2229, open:'1968-02-22', p:[[449,840,DG],[449,812,DG],[455,798,DG],[470,791,DG],[545,790,DG]] },
+  { id:'G2', line:'green', a:'cc', b:'nizami', len:2147, open:'1976-12-31', p:[[449,840,DG],[449,866,DG],[440,880,DG],[425,885,DG],[400,885,DG]] },
+  { id:'G3', line:'green', a:'nizami', b:'elmler', len:1996, open:'1985-12-31', steep:true, p:[[400,885,DG],[350,885,DG]] },
+  { id:'G4', line:'green', a:'elmler', b:'inshaat', len:2389, open:'1985-12-31', p:[[350,885,DG],[295,885,DG]] },
+  { id:'G5', line:'green', a:'inshaat', b:'yanvar', len:1715, open:'1985-12-31', p:[[295,885,DG],[255,885,DG],[238,876,DG],[230,860,DG],[230,818,DG]] },
+  { id:'G6', line:'green', a:'yanvar', b:'memar', len:1044, open:'1985-12-31', p:[[230,818,DG],[230,765,DG]] },
+  { id:'G7', line:'green', a:'memar', b:'nesimi', len:1796, open:'2008-10-09', p:[[230,765,DG],[230,712,DG],[237,697,DG],[252,690,DG],[290,690,DG]] },
+  { id:'G8', line:'green', a:'nesimi', b:'azadliq', len:1390, open:'2009-12-30', p:[[290,690,DG],[345,690,DG]] },
+  { id:'G9', line:'green', a:'azadliq', b:'dernegul', len:1758, open:'2011-06-29', p:[[345,690,DG],[480,690,DG]] },
+
+  { id:'P1', line:'purple', a:'xocesen', b:'avto', len:2400, lenNote:{ az:'2,4 km', ru:'2,4 км' }, open:'2022-12-23', p:[[60,1015,DP],[76,1002,DP],[88,975,DP],[92,950,DP],[92,808,DP],[97,790,DP],[110,779,DP],[150,777,DP]] },
+  { id:'P2', line:'purple', a:'avto', b:'memar2', len:1852, open:'2016-04-19', p:[[150,777,DP],[248,777,DP]] },
+  { id:'P3', line:'purple', a:'memar2', b:'noyabr', len:1258, open:'2021-05-31', p:[[248,777,DP],[310,777,DP]] },
+  { id:'P4', line:'purple', a:'noyabr', b:'s20sentyabr', len:null, build:true, open:'2026-12-31', p:[[310,777,DP],[352,777,DP]] },
+  /* --- Концептуальные перегоны 2025–2030 --- */
+  { id:'PP5', line:'purple', a:'s20sentyabr', b:'b5', len:null, plan:true, open:'2030-01-01', p:[[352,777,DP],[378,790,DP],[392,822,DP],[398,865,DP],[400,904,DP]] },
+  { id:'PP6', line:'purple', a:'b5', b:'b6a', len:null, plan:true, open:'2030-01-01', p:[[400,904,DP],[410,938,DP],[432,952,DP],[458,938,DP],[478,920,DP]] },
+  { id:'PP7', line:'purple', a:'b6a', b:'b6b', len:null, plan:true, open:'2030-01-01', p:[[478,920,DP],[496,888,DP],[512,856,DP]] },
+  { id:'PP8', line:'purple', a:'b6b', b:'b7', len:null, plan:true, open:'2030-01-01', p:[[512,856,DP],[528,828,DP],[545,808,DP]] },
+  { id:'PP9', line:'purple', a:'b7', b:'b8', len:null, plan:true, open:'2030-01-01', p:[[545,808,DP],[580,792,DP],[608,782,DP],[635,778,DP]] },
+  { id:'GP14', line:'green', a:'xetai', b:'y14', len:null, plan:true, open:'2030-01-01', p:[[545,790,DG],[576,812,DG],[605,838,DG]] },
+  { id:'GP15', line:'green', a:'y14', b:'y15', len:null, plan:true, open:'2030-01-01', p:[[605,838,DG],[636,864,DG],[668,892,DG]] },
+  { id:'GP16', line:'green', a:'y15', b:'y16', len:null, plan:true, open:'2030-01-01', p:[[668,892,DG],[700,924,DG],[732,955,DG]] },
+  { id:'GP17', line:'green', a:'y16', b:'y17', len:null, plan:true, open:'2030-01-01', p:[[732,955,DG],[758,982,DG],[782,998,DG]] },
+];
+const SEGM = Object.fromEntries(SEG.map(s => [s.id, s]));
+
+const FORK_28_XETAI = [[463,840,DR],[463,814,DR],[468,798,DG],[480,791,DG],[545,790,DG]];
+const FORK_NIZAMI_28 = [[400,885,DG],[425,885,DG],[442,876,DG],[456,858,DR],[463,840,DR]];
+
+/* ================= ИСТОРИЯ / TARİXÇƏ ================= */
+const HIST = [
+  ['1967',{ az:'Elektrodepo «N. Nərimanov adına» (TÇ-1)', ru:'Электродепо им. Н. Нариманова (ТЧ-1)' },'red'],
+  ['1967-11-25',{ az:'İçərişəhər – N. Nərimanov (6,3 km, 5 stansiya)', ru:'Ичеришехер – Н. Нариманов (6,3 км, 5 станций)' },'red'],
+  ['1968-02-22',{ az:'28 May – Xətai (2,2 km, 1 stansiya)', ru:'28 Мая – Хатаи (2,2 км, 1 станция)' },'green'],
+  ['1970-04-17',{ az:'N. Nərimanov – Ulduz (2,3 km, 1 stansiya)', ru:'Н. Нариманов – Улдуз (2,3 км, 1 станция)' },'red'],
+  ['1970-09-25',{ az:'N. Nərimanov – Bakmil (1,4 km, 1 stansiya)', ru:'Н. Нариманов – Бакмил (1,4 км, 1 станция)' },'red'],
+  ['1972-11-06',{ az:'Ulduz – Neftçilər (4,9 km, 3 stansiya)', ru:'Улдуз – Нефтчиляр (4,9 км, 3 станции)' },'red'],
+  ['1976-12-31',{ az:'28 May – Nizami (2,1 km, 1 stansiya)', ru:'28 Мая – Низами (2,1 км, 1 станция)' },'green'],
+  ['1985-12-31',{ az:'Nizami – Memar Əcəmi (6,4 km, 4 stansiya)', ru:'Низами – Мемар Аджеми (6,4 км, 4 станции)' },'green'],
+  ['1989-04-28',{ az:'Neftçilər – Əhmədli (3 km, 2 stansiya)', ru:'Нефтчиляр – Ахмедли (3 км, 2 станции)' },'red'],
+  ['1993-10-27',{ az:'Cəfər Cabbarlı (yarımstansiya, II yol)', ru:'Джафар Джаббарлы (полустанция, II путь)' },'green'],
+  ['2002-12-10',{ az:'Əhmədli – Həzi Aslanov (1,4 km, 1 stansiya)', ru:'Ахмедли – Ази Асланов (1,4 км, 1 станция)' },'red'],
+  ['2008-10-09',{ az:'Memar Əcəmi – Nəsimi (1,9 km, 1 stansiya)', ru:'Мемар Аджеми – Насими (1,9 км, 1 станция)' },'green'],
+  ['2008-12-16',{ az:'Cəfər Cabbarlı (yarımstansiya, I yol)', ru:'Джафар Джаббарлы (полустанция, I путь)' },'green'],
+  ['2009-12-30',{ az:'Nəsimi – Azadlıq prospekti (1,3 km, 1 stansiya)', ru:'Насими – Азадлыг проспекти (1,3 км, 1 станция)' },'green'],
+  ['2011-06-29',{ az:'Azadlıq prospekti – Dərnəgül (1,6 km, 1 stansiya)', ru:'Азадлыг проспекти – Дарнагюль (1,6 км, 1 станция)' },'green'],
+  ['2016-04-19',{ az:'Avtovağzal – Memar Əcəmi-2 (2,1 km, 1 stansiya)', ru:'Автовокзал – Мемар Аджеми-2 (2,1 км, 1 станция)' },'purple'],
+  ['2021-05-31',{ az:'Memar Əcəmi-2 – 8 Noyabr (1,6 km, 1 stansiya)', ru:'Мемар Аджеми-2 – 8 Ноября (1,6 км, 1 станция)' },'purple'],
+  ['2022-12-23',{ az:'Avtovağzal – Xocəsən (2,4 km, 1 stansiya)', ru:'Автовокзал – Ходжасан (2,4 км, 1 станция)' },'purple'],
+  ['2022-12',{ az:'Xocəsən elektrodeposu', ru:'Электродепо «Ходжасан»' },'purple'],
+];
+const REN = [
+  ['1979-03-28',{ az:'Depo', ru:'Депо' },{ az:'Elektrozavod', ru:'Электрозавод' }],
+  ['1990-05-11',{ az:'Şaumyan', ru:'Шаумян' },{ az:'Xətai', ru:'Хатаи' }],
+  ['1992-04-09',{ az:'28 Aprel', ru:'28 Апреля' },{ az:'28 May', ru:'28 Мая' }],
+  ['1992-04-09',{ az:'26 Bakı Komissarı', ru:'26 Бакинских Комиссаров' },{ az:'Sahil', ru:'Сахиль' }],
+  ['1992-04-27',{ az:'Avrora', ru:'Аврора' },{ az:'Qara Qarayev', ru:'Гара Гараев' }],
+  ['1992-04-27',{ az:'XI Qızıl Ordu Meydanı', ru:'XI Красной Армии' },{ az:'20 Yanvar', ru:'20 Января' }],
+  ['1993-01-01',{ az:'Elektrozavod', ru:'Электрозавод' },{ az:'Bakmil', ru:'Бакмил' }],
+  ['2007-04-25',{ az:'Bakı Soveti', ru:'Баксовет' },{ az:'İçərişəhər', ru:'Ичеришехер' }],
+  ['2011-12-30',{ az:'Məşədi Əzizbəyov', ru:'Мешади Азизбеков' },{ az:'Koroğlu', ru:'Кёроглу' }],
+];
+
+
+/* ================= АКТИВНЫЕ ГОДЫ (ТОЛЬКО СТРОИТЕЛЬСТВО, ОТКРЫТИЯ И ПЕРЕИМЕНОВАНИЯ) ================= */
+const PLAN_YEAR = 2030;
+const fmtYear = y => y === PLAN_YEAR ? '2030–2045' : String(y);
+const ACTIVE_YEARS = [...new Set([
+  ...HIST.map(h => +h[0].slice(0, 4)),
+  ...REN.map(r => +r[0].slice(0, 4)),
+  ...ST.filter(s => !s.plan).map(s => +s.open.slice(0, 4)),
+  2027,
+  PLAN_YEAR,
+])].filter(y => y <= PLAN_YEAR).sort((a, b) => a - b);
+
+/* ================= ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ================= */
+const trObj = o => (o && typeof o === 'object' && !Array.isArray(o)) ? (o[LANG] ?? o.az ?? '') : (o ?? '');
+const isOpen = (s, Y) => +s.slice(0, 4) <= Y;
+const fmtD = s => { const p = s.split('-'); return p.length === 3 ? `${p[2]}.${p[1]}.${p[0]}` : p.length === 2 ? `${p[1]}.${p[0]}` : p[0]; };
+const nameAt = (st, Y) => {
+  const list = st.names[LANG] || st.names.az;
+  let n = list[0][1];
+  for (const [d, nm] of list) if (isOpen(d, Y)) n = nm;
+  return n;
+};
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const pts3 = p => p.map(q => V(q[0], q[1], q[2] ?? 0));
+const mkCurve = pts => new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+
+function offsetPts(pts, off) {
+  const nrm = (a, b) => {
+    const t = new THREE.Vector3(b.x - a.x, 0, b.z - a.z).normalize();
+    return new THREE.Vector3(-t.z, 0, t.x);
+  };
+  return pts.map((p, i) => {
+    const pr = pts[i - 1], nx = pts[i + 1];
+    let n;
+    if (pr && nx) {
+      const n1 = nrm(pr, p), n2 = nrm(p, nx);
+      n = n1.clone().add(n2);
+      const l = n.length();
+      if (l < 1e-6) n = n1;
+      else { n.divideScalar(l); n.multiplyScalar(1 / Math.max(n.dot(n1), 0.5)); }
+    } else n = nx ? nrm(p, nx) : nrm(pr, p);
+    return p.clone().addScaledVector(n, off);
+  });
+}
+
+function mergeTubes(curves, tubSeg, rad, radSeg) {
+  const gs = curves.map(c => new THREE.TubeGeometry(c, tubSeg, rad, radSeg, false));
+  const merged = mergeGeometries(gs, false);
+  gs.forEach(g => g.dispose());
+  return merged;
+}
+
+function beam(a, b, r, mat) {
+  const len = a.distanceTo(b);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 10), mat);
+  m.position.copy(a).add(b).multiplyScalar(.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+  return m;
+}
+
+function label(html, cls, pos, parentList) {
+  const el = document.createElement('div');
+  el.className = cls;
+  el.innerHTML = html;
+  const o = new CSS2DObject(el);
+  o.position.copy(pos);
+  scene.add(o);
+  if (parentList) parentList.push(o);
+  return o;
+}
+
+/* ================= ИНИЦИАЛИЗАЦИЯ СЦЕНЫ ================= */
+const host = $('scene');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+} catch {
+  $('webglFallbackMsg').textContent = T('webglErr');
+  $('webglFallback').classList.add('show');
+  return;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+host.appendChild(renderer.domElement);
+
+renderer.domElement.addEventListener('webglcontextlost', e => {
+  e.preventDefault();
+  $('webglFallbackMsg').textContent = T('webglErr');
+  $('webglFallback').classList.add('show');
+});
+renderer.domElement.addEventListener('webglcontextrestored', () => {
+  $('webglFallback').classList.remove('show');
+  labelsDirty = true;
+});
+
+const lr = new CSS2DRenderer();
+lr.setSize(innerWidth, innerHeight);
+Object.assign(lr.domElement.style, { position: 'fixed', inset: '0', pointerEvents: 'none' });
+host.appendChild(lr.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x070c16);
+scene.fog = new THREE.Fog(0x070c16, 90, 190);
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 500);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = .08;
+controls.maxDistance = 160;
+controls.minDistance = 3;
+controls.autoRotateSpeed = .6;
+
+scene.add(new THREE.HemisphereLight(0xbcd2ff, 0x1a1208, 0.9));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+sun.position.set(30, 60, 25);
+scene.add(sun);
+const under = new THREE.PointLight(0x6688ff, 40, 80);
+under.position.set(0, -12, 0);
+scene.add(under);
+
+/* Поверхность земли */
+const groundG = new THREE.Group();
+scene.add(groundG);
+const gplane = new THREE.Mesh(
+  new THREE.PlaneGeometry(96, 78),
+  new THREE.MeshStandardMaterial({ color: 0x1a2a40, transparent: true, opacity: .34, depthWrite: false, side: THREE.DoubleSide, roughness: 1 })
+);
+gplane.rotation.x = -Math.PI / 2;
+gplane.position.set(-1.5, 0, -6);
+groundG.add(gplane);
+const grid = new THREE.GridHelper(96, 48, 0x3a5274, 0x22324a);
+grid.position.set(-1.5, 0.01, -6);
+grid.material.transparent = true;
+grid.material.opacity = .45;
+grid.material.depthWrite = false;
+groundG.add(grid);
+
+const slab = new THREE.Mesh(
+  new THREE.PlaneGeometry(96, 78),
+  new THREE.MeshBasicMaterial({ color: 0x0b1423, transparent: true, opacity: .55, depthWrite: false })
+);
+slab.rotation.x = -Math.PI / 2;
+slab.position.set(-1.5, -8, -6);
+scene.add(slab);
+
+/* ================= ОБЩИЕ МАТЕРИАЛЫ И ГЕОМЕТРИИ ================= */
+const segObjs = {}, stObjs = {}, distLbls = [], stLbls = {}, shellMeshes = [], pickables = [];
+const depotSets = { tc1: { objs: [], from: 1967 }, tc2: { objs: [], from: 2026, build: true }, tc3: { objs: [], from: 2022 } };
+const misc = [], dynamicLabels = [];
+const regLabel = (obj, render) => dynamicLabels.push({ obj, render });
+
+const trackMat = {}, shellMat = {}, stMat = {}, planTrackMat = {}, planShellMat = {};
+for (const k in LINES) {
+  const c = new THREE.Color(LINES[k].hex);
+  trackMat[k] = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .55, metalness: .3, roughness: .4 });
+  shellMat[k] = new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: .14, depthWrite: false, roughness: .8, side: THREE.FrontSide });
+  stMat[k] = new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: .26, depthWrite: false, emissive: c, emissiveIntensity: .25 });
+  planTrackMat[k] = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .35, transparent: true, opacity: .52 });
+  planShellMat[k] = new THREE.MeshBasicMaterial({ color: c, wireframe: true, transparent: true, opacity: .22 });
+}
+const buildTrack = new THREE.MeshStandardMaterial({ color: 0x9aa3b2, transparent: true, opacity: .55 });
+const buildShell = new THREE.MeshBasicMaterial({ color: 0xb9c2d0, wireframe: true, transparent: true, opacity: .25 });
+const platMat = new THREE.MeshStandardMaterial({ color: 0xdfe5ee, roughness: .6, metalness: .1 });
+const edgeMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .35 });
+const escMat = new THREE.MeshStandardMaterial({ color: 0x9fb2cc, transparent: true, opacity: .55 });
+const vestMat = new THREE.MeshStandardMaterial({ color: 0xcfd8e6, roughness: .5 });
+const railLineMat = new THREE.LineDashedMaterial({ color: 0x4fb3ff, dashSize: .5, gapSize: .3 });
+const railConeGeo = new THREE.ConeGeometry(.3, .8, 12);
+const railConeMat = new THREE.MeshBasicMaterial({ color: 0x4fb3ff });
+const portalGeo = new THREE.TorusGeometry(.55, .1, 8, 18, Math.PI);
+
+/* Переиспользуемые геометрии станций */
+const platGeo = new THREE.BoxGeometry(.3, .1, 2.2);
+const stripeGeo = new THREE.BoxGeometry(.31, .02, 2.2);
+const hallGeo = new THREE.BoxGeometry(1.05, .75, 2.7);
+const hallEdgesGeo = new THREE.EdgesGeometry(hallGeo);
+const roofGeo = new THREE.BoxGeometry(1.3, .06, 2.9);
+const vestGeo = new THREE.BoxGeometry(.75, .32, .55);
+const lampGeo = new THREE.CylinderGeometry(.13, .13, .08, 16);
+
+function fmtSegDist(s) {
+  if (s.plan) return T('plannedLbl');
+  if (s.build) return T('underConstr');
+  return s.lenNote ? trObj(s.lenNote) : (s.len + (LANG === 'ru' ? ' м' : ' m'));
+}
+
+/* ================= ПОСТРОЕНИЕ ПЕРЕГОНОВ ================= */
+for (const s of SEG) {
+  const g = new THREE.Group();
+  scene.add(g);
+  const P = pts3(s.p), curve = mkCurve(P), L = curve.getLength();
+  const n = Math.max(12, Math.round(L * 6));
+  const railGeo = mergeTubes([mkCurve(offsetPts(P, -0.2)), mkCurve(offsetPts(P, 0.2))], n, .055, 6);
+  g.add(new THREE.Mesh(railGeo, s.plan ? planTrackMat[s.line] : s.build ? buildTrack : trackMat[s.line]));
+  const shell = new THREE.Mesh(new THREE.TubeGeometry(curve, n, .46, 12, false), s.plan ? planShellMat[s.line] : s.build ? buildShell : shellMat[s.line]);
+  shell.userData.seg = s;
+  g.add(shell);
+  shellMeshes.push(shell);
+  segObjs[s.id] = { g, shell, curve };
+  if (s.len || s.build) {
+    const mp = curve.getPointAt(.5);
+    const o = label('', 'dst' + (s.steep ? ' warn' : ''), mp.clone().add(new THREE.Vector3(0, .75, 0)), distLbls);
+    o.userData.seg = s;
+  }
+}
+
+/* ================= ПОСТРОЕНИЕ СТАНЦИЙ ================= */
+for (const st of ST) {
+  const g = new THREE.Group();
+  scene.add(g);
+  const p = V(st.x, st.y, st.d);
+  g.position.copy(p);
+  g.rotation.y = Math.PI / 2 - st.a * Math.PI / 180;
+
+  const plat = new THREE.Mesh(platGeo, st.plan ? planTrackMat[st.line] : st.build ? buildTrack : platMat);
+  plat.position.y = -.05;
+  plat.userData.st = st.id;
+  g.add(plat);
+
+  const stripe = new THREE.Mesh(stripeGeo, st.plan ? planTrackMat[st.line] : trackMat[st.line]);
+  stripe.position.y = .01;
+  g.add(stripe);
+
+  const hall = new THREE.Mesh(hallGeo, st.plan ? planShellMat[st.line] : st.build ? buildShell : stMat[st.line]);
+  hall.position.y = .25;
+  hall.userData.st = st.id;
+  g.add(hall);
+
+  const ed = new THREE.LineSegments(hallEdgesGeo, edgeMat);
+  ed.position.y = .25;
+  g.add(ed);
+  pickables.push(hall, plat);
+
+  if (st.ground) {
+    const roof = new THREE.Mesh(roofGeo, trackMat[st.line]);
+    roof.position.y = .85;
+    g.add(roof);
+  } else {
+    const depth = -st.d, z0 = 1.35, z1 = z0 + depth * 0.85;
+    g.add(beam(new THREE.Vector3(0, .35, z0), new THREE.Vector3(0, depth - .05, z1), .09, escMat));
+    const vest = new THREE.Mesh(vestGeo, vestMat);
+    vest.position.set(0, depth + .16, z1 + .2);
+    vest.userData.st = st.id;
+    g.add(vest);
+    const lamp = new THREE.Mesh(lampGeo, trackMat[st.line]);
+    lamp.position.set(0, depth + .37, z1 + .2);
+    g.add(lamp);
+    pickables.push(vest);
+  }
+
+  stObjs[st.id] = { g, p };
+  const o = label('', 'lbl' + (st.plan ? ' pln' : st.build ? ' bld' : ''), new THREE.Vector3(p.x, Math.max(p.y, 0) + 1.35, p.z));
+  o.element.style.setProperty('--c', LINES[st.line].css);
+  o.element.addEventListener('click', e => { e.stopPropagation(); select(st.id, true); });
+  o.element.addEventListener('pointerenter', () => { $('tip').style.display = 'none'; });
+  stLbls[st.id] = o;
+}
+
+/* ================= ПЕРЕХОДЫ И ССВ ================= */
+function transfer(a, b, from, afterOnly = false) {
+  const A = V(SM[a].x, SM[a].y, SM[a].d + .15), B = V(SM[b].x, SM[b].y, SM[b].d + .15);
+  const m = beam(A, B, .12, new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: .5, transparent: true, opacity: .75 }));
+  scene.add(m);
+  misc.push({ obj: m, from, afterOnly });
+  const o = label('', 'sm', A.clone().add(B).multiplyScalar(.5).add(new THREE.Vector3(0, .6, 0)));
+  misc.push({ obj: o, from, afterOnly, lbl: true, textKey: 'transferLbl' });
+}
+transfer('m28', 'cc', 1993, true);
+transfer('memar', 'memar2', 2016);
+function transferPlan(a, b) {
+  const A = V(SM[a].x, SM[a].y, SM[a].d + .15), B = V(SM[b].x, SM[b].y, SM[b].d + .15);
+  const m = beam(A, B, .1, new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: .35, transparent: true, opacity: .45 }));
+  scene.add(m);
+  misc.push({ obj: m, from: 0, plan: true });
+}
+transferPlan('nizami', 'b5');
+transferPlan('sahil', 'b6a');
+transferPlan('xetai', 'b7');
+transferPlan('ha', 'y17');
+
+function service(p, from, col = 0xffd23f, build = false, afterOnly = false) {
+  const c = mkCurve(pts3(p));
+  const m = new THREE.Mesh(new THREE.TubeGeometry(c, 40, .045, 6, false), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .4, transparent: true, opacity: build ? .45 : .9 }));
+  scene.add(m);
+  misc.push({ obj: m, from, build, afterOnly });
+  return c;
+}
+service([[463,828,DR],[458,822,DR],[452,818,DG],[449,824,DG]], 1968, 0xffd23f, false, true);
+const svc2 = service([[230,792,DG],[236,786,-4.2],[244,780,DP],[252,777,DP]], 2016);
+{
+  const o = label('', 'sm', svc2.getPointAt(.5).add(new THREE.Vector3(-1.4, .5, 0)));
+  misc.push({ obj: o, from: 2016, lbl: true, textKey: 'serviceLbl' });
+}
+
+function lineBadge(line, x, y, d, from, build) {
+  const o = label(String(LINES[line].no), 'lnb', V(x, y, Math.max(d, 0) + 1.9));
+  o.element.style.background = LINES[line].css;
+  misc.push({ obj: o, from, lbl: true, build });
+}
+lineBadge('red', 462, 1010, 0, 1967);
+lineBadge('red', 798, 1018, 0, 2002);
+lineBadge('green', 575, 790, 0, 1968);
+lineBadge('green', 500, 690, 0, 2011);
+lineBadge('purple', 330, 777, 0, 2021);
+lineBadge('purple', 40, 1015, 0, 2022);
+
+{
+  const o = label('', 'sm', V(375, 905, 0.4));
+  o.element.style.color = '#ffd23f';
+  misc.push({ obj: o, from: 1985, lbl: true, textKey: 'steepNote' });
+}
+
+/* Ветки режима "До разделения (вилка)" */
+const fork28XetaiPts = pts3(FORK_28_XETAI);
+const fork28XetaiCurve = mkCurve(fork28XetaiPts);
+const fork28XetaiGroup = new THREE.Group();
+fork28XetaiGroup.add(new THREE.Mesh(
+  mergeTubes([mkCurve(offsetPts(fork28XetaiPts, -0.2)), mkCurve(offsetPts(fork28XetaiPts, 0.2))], 36, .055, 6),
+  trackMat.green
+));
+const fork28XetaiShell = new THREE.Mesh(new THREE.TubeGeometry(fork28XetaiCurve, 36, .46, 12, false), shellMat.green);
+fork28XetaiGroup.add(fork28XetaiShell);
+scene.add(fork28XetaiGroup);
+
+const nizamiTo28Pts = pts3(FORK_NIZAMI_28);
+const nizamiTo28Curve = mkCurve(nizamiTo28Pts);
+const histTunnelMat = new THREE.MeshStandardMaterial({ color: 0x00d4ff, emissive: 0x00a8cc, emissiveIntensity: .65, metalness: .35, roughness: .3 });
+const histTunnelShellMat = new THREE.MeshStandardMaterial({ color: 0x00d4ff, transparent: true, opacity: .22, depthWrite: false, roughness: .7, side: THREE.FrontSide });
+const nizamiTo28Group = new THREE.Group();
+nizamiTo28Group.add(new THREE.Mesh(
+  mergeTubes([mkCurve(offsetPts(nizamiTo28Pts, -0.2)), mkCurve(offsetPts(nizamiTo28Pts, 0.2))], 40, .06, 6),
+  histTunnelMat
+));
+const nizamiTo28Shell = new THREE.Mesh(new THREE.TubeGeometry(nizamiTo28Curve, 40, .46, 12, false), histTunnelShellMat);
+nizamiTo28Group.add(nizamiTo28Shell);
+scene.add(nizamiTo28Group);
+
+const nizamiTo28Lbl = label('', 'sm', nizamiTo28Curve.getPointAt(.5).add(new THREE.Vector3(0, .85, 0)));
+nizamiTo28Lbl.element.style.color = '#38e8ff';
+nizamiTo28Lbl.element.style.borderColor = 'rgba(0,212,255,.55)';
+regLabel(nizamiTo28Lbl, () => { nizamiTo28Lbl.element.textContent = T('histTunnelNizami'); });
+
+/* ================= ДЕПО ================= */
+function polyFill(poly, color, opacity, set) {
+  const sh = new THREE.Shape(poly.map(([x, y]) => { const v = V(x, y); return new THREE.Vector2(v.x, -v.z); }));
+  const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = .03;
+  scene.add(m);
+  set.push(m);
+  const lp = poly.map(([x, y]) => V(x, y, .06));
+  lp.push(lp[0].clone());
+  const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(lp), new THREE.LineBasicMaterial({ color }));
+  scene.add(ln);
+  set.push(ln);
+}
+
+function yard(pathList, set, col = 0xc9d1dc, r = .035, op = 1) {
+  const curves = pathList.map(p => mkCurve(pts3(p)));
+  const mat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .25, transparent: op < 1, opacity: op });
+  const m = new THREE.Mesh(mergeTubes(curves, 26, r, 5), mat);
+  scene.add(m);
+  set.push(m);
+}
+
+function bldg(x0, y0, x1, y1, h, color, set, op = .22) {
+  const a = V(x0, y0), b = V(x1, y1), w = Math.abs(b.x - a.x), d = Math.abs(b.z - a.z);
+  const g = new THREE.BoxGeometry(w, h, d);
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, transparent: true, opacity: op, depthWrite: false }));
+  m.position.set((a.x + b.x) / 2, h / 2, (a.z + b.z) / 2);
+  scene.add(m);
+  set.push(m);
+  const e = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color, transparent: true, opacity: .8 }));
+  e.position.copy(m.position);
+  scene.add(e);
+  set.push(e);
+  return m;
+}
+
+function portal(x, y, set, col = 0x8fa3bf) {
+  const t = new THREE.Mesh(portalGeo, new THREE.MeshStandardMaterial({ color: col }));
+  t.position.copy(V(x, y, 0));
+  scene.add(t);
+  set.push(t);
+  return t;
+}
+
+function railLink(p, textKey, set, lp) {
+  const c = mkCurve(pts3(p));
+  const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(c.getPoints(40)), railLineMat);
+  ln.computeLineDistances();
+  scene.add(ln);
+  set.push(ln);
+  const end = c.getPointAt(1), tan = c.getTangentAt(1);
+  const cone = new THREE.Mesh(railConeGeo, railConeMat);
+  cone.position.copy(end);
+  cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tan);
+  scene.add(cone);
+  set.push(cone);
+  const o = label('', 'sm b', lp || end.clone().add(new THREE.Vector3(0, .8, 0)));
+  set.push(o);
+  regLabel(o, () => { o.element.textContent = T(textKey); });
+}
+
+/* ТЧ-1 им. Н. Нариманова */
+{
+  const S1 = depotSets.tc1.objs;
+  polyFill([[478,456],[634,456],[634,724],[612,724],[478,580]], 0xd8262a, .08, S1);
+  const nums = [2,3,6,9,12,13,17,18,22,23,27,28,32];
+  const yardP = nums.map((n, i) => {
+    const x = 492 + i * 10.6;
+    return [[634,680,.05],[628,640,.05],[x + (628 - x) * .35, 560,.05],[x,510,.05],[x,464,.05]];
+  });
+  yard(yardP, S1);
+  nums.forEach((n, i) => S1.push(label(String(n), 'num', V(492 + i * 10.6, 468, 1.25))));
+  bldg(486, 462, 630, 506, 1.1, 0xe6eef8, S1);
+  const moto = bldg(583, 556, 600, 600, .7, 0x5aa0ff, S1, .35);
+  const oMoto = label('', 'sm', moto.position.clone().add(new THREE.Vector3(0, 1, 0)));
+  S1.push(oMoto); regLabel(oMoto, () => { oMoto.element.textContent = T('motoDepot'); });
+  const tt = new THREE.Mesh(new THREE.CylinderGeometry(.75, .75, .12, 28), new THREE.MeshStandardMaterial({ color: 0xc0392b }));
+  tt.position.copy(V(611, 563, .08)); scene.add(tt); S1.push(tt);
+  const oTt = label('', 'sm', V(611, 563, 1));
+  S1.push(oTt); regLabel(oTt, () => { oTt.element.textContent = T('turntable'); });
+  const facGeo = new THREE.BoxGeometry(2.2, .35, 1.1);
+  const facMat = new THREE.MeshStandardMaterial({ color: 0x3f7cff, transparent: true, opacity: .6 });
+  for (const [x, y] of [[520,588],[548,570]]) {
+    const b = new THREE.Mesh(facGeo, facMat);
+    b.position.copy(V(x, y, .18)); b.rotation.y = .6; scene.add(b); S1.push(b);
+  }
+  const oFac = label('', 'sm', V(532, 585, .9));
+  S1.push(oFac); regLabel(oFac, () => { oFac.element.textContent = T('depotFac'); });
+  yard([[[598,640,.05],[560,620,.05],[520,600,.05]],[[612,700,.05],[575,660,.05],[530,630,.05]]], S1, 0xe8d24a, .03);
+  const oUn = label('', 'sm', V(540, 640, .8));
+  S1.push(oUn); regLabel(oUn, () => { oUn.element.textContent = T('unelecTrack'); });
+  portal(635, 714, S1);
+  railLink([[628,520,.05],[640,470,.05],[620,428,.05],[596,424,.05]], 'toKeshla', S1);
+  const oDep1 = label('', 'dep', V(556, 450, 2.2));
+  S1.push(oDep1);
+  regLabel(oDep1, () => { oDep1.element.innerHTML = `${esc(T('tc1Title'))}<small>${esc(T('tc1Sub'))}</small>`; });
+}
+/* ТЧ-2 «Дарнагюль» — строится */
+{
+  const S2 = depotSets.tc2.objs;
+  polyFill([[305,392],[445,392],[445,455],[425,482],[425,665],[345,665],[345,482],[305,455]], 0x9aa3b2, .07, S2);
+  const yp = [];
+  for (let i = 0; i < 10; i++) {
+    const x = 322 + i * 12.5;
+    yp.push([[390,688,-.3],[390,662,.05],[390,600,.05],[x + (390 - x) * .5, 480,.05],[x,440,.05],[x,398,.05]]);
+  }
+  yard(yp, S2, 0xb7e07a, .03, .7);
+  bldg(316, 396, 438, 438, 1.1, 0xaab3c2, S2, .14);
+  bldg(358, 495, 372, 530, .6, 0xaab3c2, S2, .2);
+  const oMoto2 = label('', 'sm', V(365, 512, 1));
+  S2.push(oMoto2); regLabel(oMoto2, () => { oMoto2.element.textContent = T('motoShort'); });
+  portal(390, 664, S2, 0x9aa3b2);
+  const oDep2 = label('', 'dep g', V(375, 385, 2.2));
+  S2.push(oDep2);
+  regLabel(oDep2, () => { oDep2.element.innerHTML = `${esc(T('tc2Title'))}<small>${esc(T('tc2Sub'))}</small>`; });
+}
+/* ТЧ-3 «Ходжасан» */
+{
+  const S3 = depotSets.tc3.objs;
+  polyFill([[75,843],[138,843],[138,1042],[5,1042],[5,1012],[75,945]], 0x9b3fb5, .09, S3);
+  const yp = [];
+  for (let i = 0; i < 5; i++) {
+    const x = 104 + i * 6.5;
+    yp.push([[92,850,-1.2],[97,872,.05],[x,905,.05],[x,1032,.05]]);
+  }
+  yard(yp, S3);
+  bldg(112, 905, 132, 960, .9, 0xe6eef8, S3, .2);
+  const oMoto3 = label('', 'sm', V(122, 932, 1.3));
+  S3.push(oMoto3); regLabel(oMoto3, () => { oMoto3.element.textContent = T('motoDepot'); });
+  const loop = new THREE.Mesh(new THREE.TorusGeometry(1.6, .04, 6, 48), new THREE.MeshStandardMaterial({ color: 0xe8d24a, emissive: 0xe8d24a, emissiveIntensity: .3 }));
+  loop.rotation.x = Math.PI / 2; loop.scale.set(1, 1.6, 1); loop.position.copy(V(88, 1000, .06));
+  scene.add(loop); S3.push(loop);
+  const oLoop = label('', 'sm', V(86, 1000, .9));
+  S3.push(oLoop); regLabel(oLoop, () => { oLoop.element.textContent = T('turnLoop'); });
+  portal(96, 872, S3);
+  railLink([[134,995,.05],[150,982,.05],[168,972,.05]], 'toBalajari', S3, V(185, 968, .9));
+  const oDep3 = label('', 'dep p', V(70, 1055, 2.2));
+  S3.push(oDep3);
+  regLabel(oDep3, () => { oDep3.element.innerHTML = `${esc(T('tc3Title'))}<small>${esc(T('tc3Sub'))}</small>`; });
+}
+
+/* ================= ПОЕЗДА ================= */
+let splitMode = 'before';
+const trainsG = new THREE.Group();
+scene.add(trainsG);
+let trains = [];
+let lastTrainsKey = '';
+
+const CAR = .34, GAP = .05, NCAR = 5;
+const carGeo = new THREE.BoxGeometry(.2, .17, CAR);
+const stripeGeoTrain = new THREE.BoxGeometry(.205, .04, CAR);
+const headGeo = new THREE.BoxGeometry(.14, .05, .02);
+const bodyMat = new THREE.MeshStandardMaterial({ color: 0xe9eef5, metalness: .4, roughness: .35 });
+const headMat = new THREE.MeshBasicMaterial({ color: 0xfff3b0 });
+
+function getRoutesForMode() {
+  if (splitMode === 'before') {
+    return [
+      { line: 'red', segs: ['R1','R2','R3','R4','R5','R6','R7','R8','R9','R10','R11'] },
+      { line: 'red', segs: ['RB'], n: 1 },
+      { line: 'green', segs: ['R1','R2','@F1'], n: 2 },
+      { line: 'green', segs: ['G9r','G8r','G7r','G6r','G5r','G4r','G3r','@F2'] },
+      { line: 'purple', segs: ['P1','P2','P3'] },
+    ];
+  }
+  return [
+    { line: 'red', segs: ['R1','R2','R3','R4','R5','R6','R7','R8','R9','R10','R11'] },
+    { line: 'red', segs: ['RB'], n: 1 },
+    { line: 'green', segs: ['G9r','G8r','G7r','G6r','G5r','G4r','G3r','G2r','G1'] },
+    { line: 'purple', segs: ['P1','P2','P3'] },
+  ];
+}
+
+function buildTrains(Y) {
+  const key = `${Y}:${splitMode}`;
+  if (key === lastTrainsKey) return;
+  lastTrainsKey = key;
+  trains.forEach(t => trainsG.remove(t.g));
+  trains = [];
+
+  for (const r of getRoutesForMode()) {
+    let P = [];
+    const stIds = new Set();
+    for (const k of r.segs) {
+      if (k === '@F1') {
+        if (Y < 1968) continue;
+        stIds.add('m28'); stIds.add('xetai');
+        const p = fork28XetaiPts.slice();
+        if (P.length && P[P.length - 1].distanceTo(p[0]) < .01) p.shift();
+        P = P.concat(p);
+        continue;
+      }
+      if (k === '@F2') {
+        if (Y < 1976) continue;
+        stIds.add('nizami'); stIds.add('m28');
+        const p = nizamiTo28Pts.slice();
+        if (P.length && P[P.length - 1].distanceTo(p[0]) < .01) p.shift();
+        P = P.concat(p);
+        continue;
+      }
+      const rev = k.endsWith('r');
+      const s = SEGM[rev ? k.slice(0, -1) : k];
+      if (!s || !isOpen(s.open, Y)) continue;
+      stIds.add(s.a); stIds.add(s.b);
+      let p = pts3(s.p);
+      if (rev) p = p.reverse();
+      if (P.length && P[P.length - 1].distanceTo(p[0]) < .01) p.shift();
+      P = P.concat(p);
+    }
+    if (P.length < 2) continue;
+    const cA = mkCurve(offsetPts(P, .2)), cB = mkCurve(offsetPts(P, -.2)), cc = mkCurve(P), L = cc.getLength();
+    const SAMPLES = 240;
+    const samp = cc.getSpacedPoints(SAMPLES);
+    const stops = [...stIds].filter(id => isOpen(SM[id].open, Y) && !SM[id].build && !SM[id].plan).map(id => {
+      const sp = stObjs[id].p;
+      let bi = 0, bd = Infinity;
+      for (let i = 0; i <= SAMPLES; i++) {
+        const d = samp[i].distanceToSquared(sp);
+        if (d < bd) { bd = d; bi = i; }
+      }
+      return bi / SAMPLES;
+    }).sort((a, b) => a - b);
+
+    const n = r.n || Math.max(1, Math.round(L / 14));
+    for (let i = 0; i < n * 2; i++) {
+      const g = new THREE.Group();
+      trainsG.add(g);
+      const cars = [];
+      const sm = trackMat[r.line];
+      for (let k = 0; k < NCAR; k++) {
+        const c = new THREE.Group();
+        c.add(new THREE.Mesh(carGeo, bodyMat));
+        const s1 = new THREE.Mesh(stripeGeoTrain, sm);
+        s1.position.y = -.02;
+        c.add(s1);
+        if (k === 0) {
+          const h = new THREE.Mesh(headGeo, headMat);
+          h.position.set(0, .02, CAR / 2 + .01);
+          c.add(h);
+        }
+        g.add(c);
+        cars.push(c);
+      }
+      const dir = i % 2 ? -1 : 1;
+      trains.push({ g, cars, cA, cB, L, stops, dir, u: ((i >> 1) + (dir < 0 ? .5 : 0)) / n % 1, dwell: 0, last: -1 });
+    }
+  }
+}
+
+const _t = new THREE.Vector3();
+function updTrains(dt) {
+  for (let ti = 0; ti < trains.length; ti++) {
+    const t = trains[ti];
+    if (t.dwell > 0) t.dwell -= dt;
+    else {
+      const old = t.u;
+      t.u += t.dir * 2.4 * dt / t.L;
+      for (let si = 0; si < t.stops.length; si++) {
+        const s = t.stops[si];
+        if (s !== t.last && ((t.dir > 0 && old < s && t.u >= s) || (t.dir < 0 && old > s && t.u <= s))) {
+          t.u = s; t.dwell = .9; t.last = s; break;
+        }
+      }
+      if (t.u >= 1) { t.u = 1; t.dir = -1; t.dwell = 1.6; t.last = 1; }
+      if (t.u <= 0) { t.u = 0; t.dir = 1; t.dwell = 1.6; t.last = 0; }
+    }
+    const c = t.dir > 0 ? t.cA : t.cB;
+    for (let k = 0; k < t.cars.length; k++) {
+      const car = t.cars[k];
+      const uk = THREE.MathUtils.clamp(t.u - t.dir * k * (CAR + GAP) / t.L, 0, 1);
+      c.getPointAt(uk, car.position);
+      c.getTangentAt(uk, _t);
+      if (t.dir < 0) _t.negate();
+      car.lookAt(_t.add(car.position));
+      car.position.y += .1;
+    }
+  }
+}
+
+/* ================= СОСТОЯНИЕ И ИНТЕРФЕЙС ================= */
+let YEAR = 2027, selId = null;
+let tab = 'st', labelsDirty = true, lastMetaKey = '', lastListKey = '';
+const opt = () => ({
+  ground: $('tGround').checked,
+  tunnel: $('tTunnel').checked,
+  trains: $('tTrains').checked,
+  dist: $('tDist').checked,
+  labels: $('tLabels').checked,
+  depot: $('tDepot').checked,
+  build: $('tBuild').checked
+});
+const buildOn = Y => Y >= 2026;
+const planOn = Y => Y >= PLAN_YEAR;
+const isSegVisible = (s, Y, o) => {
+  if (splitMode === 'before' && (s.id === 'G1' || s.id === 'G2')) return false;
+  if (s.plan) return planOn(Y);
+  return s.build ? (o.build && buildOn(Y)) : isOpen(s.open, Y);
+};
+
+function yearEvents(Y) {
+  const ys = String(Y);
+  const hItems = HIST.filter(h => h[0].startsWith(ys));
+  const rItems = REN.filter(r => r[0].startsWith(ys));
+  const parts = [
+    ...hItems.map(h => trObj(h[1])),
+    ...rItems.map(r => `${trObj(r[1])} → ${trObj(r[2])}`),
+  ];
+  if (!parts.length && Y === 2026) {
+    parts.push(`${T('activeBuild1')} (${T('underConstr')})`, `${T('activeBuild2')} (${T('underConstr')})`);
+  } else if (!parts.length && Y === 2027) {
+    parts.push(T('plan2027'));
+  } else if (!parts.length && Y === PLAN_YEAR) {
+    parts.push(T('plan2030'));
+  }
+  let kind = 'hist', color = '';
+  if (hItems.length) {
+    kind = 'hist';
+    color = LINES[hItems[hItems.length - 1][2]].css;
+  } else if (rItems.length) {
+    kind = 'ren';
+    color = 'rgba(255,210,63,.75)';
+  } else if (Y === 2026 || Y === 2027) {
+    kind = 'bld';
+  } else if (Y === PLAN_YEAR) {
+    kind = 'pln';
+    color = LINES.purple.css;
+  }
+  return { text: parts.join(' · '), kind, color };
+}
+
+const KEY_TICKS = [1967, 1979, 1992, 2008, 2022, PLAN_YEAR];
+
+function renderTimelineMarkers() {
+  const maxIdx = Math.max(1, ACTIVE_YEARS.length - 1);
+  $('tlDots').innerHTML = ACTIVE_YEARS.map((y, idx) => {
+    const ev = yearEvents(y);
+    const pct = (idx / maxIdx) * 100;
+    const lbl = fmtYear(y);
+    const cls = ['tl-dot', ev.kind === 'ren' ? 'ren' : '', ev.kind === 'bld' ? 'bld' : '', ev.kind === 'pln' ? 'pln' : '', y === YEAR ? 'on' : ''].filter(Boolean).join(' ');
+    const style = `left:${pct}%;${ev.color ? `--c:${ev.color}` : ''}`;
+    return `<button type="button" class="${cls}" style="${style}" data-y="${y}" title="${esc(lbl + ': ' + ev.text)}" aria-label="${esc(lbl)}"></button>`;
+  }).join('');
+  $('tlDots').querySelectorAll('.tl-dot').forEach(b => b.onclick = () => setYear(+b.dataset.y));
+
+  $('tlTicks').innerHTML = KEY_TICKS.filter(y => ACTIVE_YEARS.includes(y)).map(y => {
+    const idx = ACTIVE_YEARS.indexOf(y);
+    const pct = (idx / maxIdx) * 100;
+    return `<span style="left:${pct}%" data-y="${y}" class="${y === YEAR ? 'on' : ''}">${esc(fmtYear(y))}</span>`;
+  }).join('');
+  $('tlTicks').querySelectorAll('span').forEach(sp => sp.onclick = () => setYear(+sp.dataset.y));
+}
+
+function initTimelineSlider() {
+  const sl = $('year');
+  sl.min = 0;
+  sl.max = ACTIVE_YEARS.length - 1;
+  sl.step = 1;
+  renderTimelineMarkers();
+}
+
+function syncSliderToYear() {
+  let idx = ACTIVE_YEARS.indexOf(YEAR);
+  if (idx === -1) {
+    idx = ACTIVE_YEARS.findIndex(y => y >= YEAR);
+    if (idx === -1) idx = ACTIVE_YEARS.length - 1;
+  }
+  const sl = $('year');
+  sl.value = idx;
+  const pct = ACTIVE_YEARS.length > 1 ? (idx / (ACTIVE_YEARS.length - 1)) * 100 : 100;
+  sl.style.setProperty('--pct', pct + '%');
+  $('btnPrevYear').disabled = idx <= 0;
+  $('btnNextYear').disabled = idx >= ACTIVE_YEARS.length - 1;
+  $('tlDots').querySelectorAll('.tl-dot').forEach(d => d.classList.toggle('on', +d.dataset.y === YEAR));
+  $('tlTicks').querySelectorAll('span').forEach(sp => sp.classList.toggle('on', +sp.dataset.y === YEAR));
+}
+
+function syncBarStates() {
+  const tl = $('timelineBar');
+  const tlHidden = tl.classList.contains('hidden');
+  const tlCompact = tl.classList.contains('compact');
+  const toolsOpen = !$('tools').classList.contains('hidden');
+  const panelOpen = !$('panel').classList.contains('hidden');
+  document.body.classList.toggle('tl-hidden', tlHidden);
+  document.body.classList.toggle('tl-compact', !tlHidden && tlCompact);
+  document.body.classList.toggle('tools-open', toolsOpen);
+  $('btnToggleTools').classList.toggle('active', toolsOpen);
+  $('btnToggleTools').setAttribute('aria-expanded', String(toolsOpen));
+  $('btnTogglePanel').classList.toggle('active', panelOpen);
+  $('btnTogglePanel').setAttribute('aria-expanded', String(panelOpen));
+  $('btnToggleTl').classList.toggle('active', !tlHidden);
+  $('btnToggleTl').setAttribute('aria-pressed', String(!tlHidden));
+}
+
+function applyChrome() {
+  document.documentElement.lang = LANG;
+  document.title = T('docTitle');
+  $('appTitle').textContent = T('appTitle');
+  $('btnToolsLbl').textContent = T('btnTools');
+  $('btnPanelLbl').textContent = T('btnPanel');
+  $('btnTlLbl').textContent = T('btnTl');
+  $('btnToggleTools').setAttribute('aria-label', T('btnTools'));
+  $('btnToggleTools').title = T('btnTools');
+  $('btnTogglePanel').setAttribute('aria-label', T('btnPanel'));
+  $('btnTogglePanel').title = T('btnPanel');
+  $('btnToggleTl').setAttribute('aria-label', T('btnTl'));
+  $('btnToggleTl').title = T('btnTl');
+  $('lblShow').textContent = T('show');
+  $('tGroundTxt').textContent = T('tGround');
+  $('tTunnelTxt').textContent = T('tTunnel');
+  $('tTrainsTxt').textContent = T('tTrains');
+  $('tDistTxt').textContent = T('tDist');
+  $('tLabelsTxt').textContent = T('tLabels');
+  $('tDepotTxt').textContent = T('tDepot');
+  $('tBuildTxt').textContent = T('tBuild');
+  $('tRotateTxt').textContent = T('tRotate');
+  $('lblCam').textContent = T('cam');
+  $('btnClosePanel').setAttribute('aria-label', T('infoClose'));
+  $('btnClosePanel').title = T('infoClose');
+
+  const viewKeys = ['all','top','side','m28','tc1','tc2','l3'];
+  $('camBtns').innerHTML = viewKeys.map(k => `<button type="button" data-v="${k}">${esc(I18N[LANG].views[k])}</button>`).join('');
+  $('camBtns').querySelectorAll('button').forEach(b => b.onclick = () => view(b.dataset.v));
+
+  const tabKeys = ['st','plan','hist','ren','leg'];
+  $('tabs').innerHTML = tabKeys.map(k => `<button type="button" data-t="${k}" class="${tab === k ? 'on' : ''}">${esc(I18N[LANG].tabs[k])}</button>`).join('');
+  $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => {
+    tab = b.dataset.t;
+    $('tabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    renderTab();
+    $('pbody').scrollTop = 0;
+  });
+
+  for (const dl of dynamicLabels) dl.render();
+  for (const m of misc) {
+    if (m.lbl && m.textKey) m.obj.element.textContent = T(m.textKey);
+  }
+  for (const l of distLbls) {
+    const s = l.userData.seg;
+    l.element.innerHTML = esc(fmtSegDist(s)) + (s.steep ? ' · 62‰' : '');
+  }
+  renderTimelineMarkers();
+  labelsDirty = true;
+}
+
+function apply() {
+  const o = opt(), Y = YEAR, isPlan = planOn(Y);
+  splitMode = Y >= PLAN_YEAR ? 'after' : 'before';
+  syncSliderToYear();
+  groundG.visible = o.ground;
+  trainsG.visible = o.trains;
+
+  for (const s of SEG) {
+    const vis = isSegVisible(s, Y, o);
+    segObjs[s.id].g.visible = vis;
+    segObjs[s.id].shell.visible = vis && (o.tunnel || s.build || s.plan);
+  }
+  for (const l of distLbls) {
+    const s = l.userData.seg;
+    const showForkG1 = splitMode === 'before' && s.id === 'G1' && Y >= 1968;
+    l.visible = o.dist && (showForkG1 || isSegVisible(s, Y, o));
+  }
+  for (const st of ST) {
+    const hideCc = splitMode === 'before' && st.id === 'cc';
+    const vis = hideCc ? false : (st.plan ? isPlan : st.build ? (o.build && buildOn(Y)) : isOpen(st.open, Y));
+    stObjs[st.id].g.visible = vis;
+    const L = stLbls[st.id];
+    L.visible = vis && o.labels;
+    const nextName = nameAt(st, Y);
+    if (L.element.textContent !== nextName) L.element.textContent = nextName;
+    L.element.classList.toggle('sel', st.id === selId);
+  }
+  for (const k in depotSets) {
+    const d = depotSets[k];
+    const vis = o.depot && Y >= d.from && (!d.build || o.build);
+    d.objs.forEach(x => x.visible = vis);
+  }
+  for (const m of misc) {
+    m.obj.visible = Y >= m.from && (!m.build || o.build) && (!m.plan || isPlan) && (!m.afterOnly || splitMode === 'after') && (!m.lbl || o.labels);
+  }
+
+  const showForkXetai = splitMode === 'before' && Y >= 1968;
+  fork28XetaiGroup.visible = showForkXetai;
+  fork28XetaiShell.visible = showForkXetai && o.tunnel;
+
+  const showHistNizami28 = splitMode === 'before' && Y >= 1976;
+  nizamiTo28Group.visible = showHistNizami28;
+  nizamiTo28Shell.visible = showHistNizami28 && o.tunnel;
+  nizamiTo28Lbl.visible = showHistNizami28 && o.labels;
+
+  buildTrains(Y);
+
+  const metaKey = `${Y}:${LANG}:${splitMode}`;
+  if (metaKey !== lastMetaKey) {
+    lastMetaKey = metaKey;
+    stats();
+    evLine();
+  }
+  listStations();
+  if (selId) {
+    if (stObjs[selId].g.visible) showInfo(selId);
+    else closeInfo();
+  }
+  labelsDirty = true;
+}
+
+function stats() {
+  const Y = YEAR;
+  const n = ST.filter(s => !s.build && !s.plan && isOpen(s.open, Y) && !(splitMode === 'before' && s.id === 'cc')).length;
+  const len = SEG.filter(s => !s.build && !s.plan && s.len && isOpen(s.open, Y)).reduce((a, s) => a + s.len, 0);
+  const lines = new Set(SEG.filter(s => !s.build && !s.plan && isOpen(s.open, Y)).map(s => s.line)).size;
+  const depots = 1 + (Y >= 2022 ? 1 : 0);
+  const kmStr = (len / 1000).toFixed(1).replace('.', ',');
+  const planCount = planOn(Y) ? ST.filter(s => s.build || s.plan).length : 0;
+  const stText = planCount ? `${n} + ${planCount} ${T('stShort')}` : `${n} ${T('stShort')}`;
+  $('stats').textContent = `${stText} · ${kmStr} ${T('kmShort')} · ${lines} ${T('lnShort')} · ${depots} ${T('dpShort')}`;
+  const yrEl = $('yrTxt');
+  yrEl.textContent = fmtYear(Y);
+  yrEl.classList.toggle('range', Y === PLAN_YEAR);
+}
+
+function evLine() {
+  const ev = yearEvents(YEAR);
+  $('evs').textContent = ev.text;
+}
+
+/* ================= ВКЛАДКИ ПАНЕЛИ ================= */
+function listStations() {
+  const key = `${YEAR}:${LANG}`;
+  if (tab === 'st' && key !== lastListKey) {
+    lastListKey = key;
+    const prevScroll = $('pbody').scrollTop;
+    renderTab();
+    $('pbody').scrollTop = prevScroll;
+  }
+}
+
+function renderTab() {
+  const B = $('pbody');
+  if (tab === 'st') {
+    lastListKey = `${YEAR}:${LANG}`;
+    const orderMap = {
+      red: ['icheri','sahil','m28','genclik','nariman','bakmil','ulduz','koroglu','qq','neft','xd','ehmedli','ha'],
+      green: ['xetai','cc','nizami','elmler','inshaat','yanvar','memar','nesimi','azadliq','dernegul'],
+      purple: ['xocesen','avto','memar2','noyabr','s20sentyabr']
+    };
+    B.innerHTML = Object.keys(LINES).map(k => {
+      return `<h3 style="color:${LINES[k].css}">${esc(lineName(k))}</h3>` + orderMap[k].map(id => {
+        const s = SM[id], on = s.plan ? true : s.build ? buildOn(YEAR) : isOpen(s.open, YEAR);
+        return `<div class="st${on ? '' : ' off'}" data-id="${id}" tabindex="0"><i style="background:${LINES[k].css}"></i>${s.code ? `<span class="st-code">${esc(s.code)}</span>` : ''}${esc(nameAt(s, YEAR))}<small>${s.plan ? esc(T('plannedLbl')) : s.build ? esc(T('underConstr')) : fmtD(s.open)}</small></div>`;
+      }).join('');
+    }).join('') + `<p style="margin-top:10px;font-size:11.5px;color:var(--mute)">${esc(T('stHint'))}</p>`;
+    B.querySelectorAll('.st').forEach(el => {
+      const f = () => {
+        const id = el.dataset.id, s = SM[id];
+        if (s.build && !$('tBuild').checked) $('tBuild').checked = true;
+        if (id === 'cc' && YEAR < PLAN_YEAR) setYear(PLAN_YEAR);
+        else if (!(s.build ? buildOn(YEAR) : isOpen(s.open, YEAR))) setYear(s.build ? 2026 : +s.open.slice(0, 4));
+        else apply();
+        select(id, true);
+      };
+      el.onclick = f;
+      el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } };
+    });
+  } else if (tab === 'plan') {
+    const purplePlan = ['s20sentyabr','b5','b6a','b6b','b7','b8'];
+    const greenPlan = ['y14','y15','y16','y17'];
+    const mkPlanCard = id => {
+      const s = SM[id];
+      const status = s.build ? T('underConstr2026') : `${s.planYear || '2025–2030'} (${LANG === 'ru' ? 'план' : 'plan'})`;
+      return `<div class="plan-item" style="--c:${LINES[s.line].css}" data-id="${id}" tabindex="0">
+        <div class="plan-item-head"><span>${s.code ? `<span class="st-code">${esc(s.code)}</span>` : ''}${esc(nameAt(s, YEAR))}</span><span class="plan-item-meta">${esc(status)}</span></div>
+        <div class="plan-item-desc">${esc(trObj(s.note || { az:'', ru:'' }))}</div>
+      </div>`;
+    };
+    B.innerHTML = `<h3>${esc(T('planTitle'))}</h3>
+      <div class="plan-box">${esc(T('planIntro'))}
+        <div class="plan-srcs">
+          <a class="src-link" href="https://azertag.az/en/xeber/10_new_metro_stations_to_be_built_in_baku-3363207" target="_blank" rel="noopener noreferrer">↗ AZƏRTAC</a>
+          <a class="src-link" href="https://caliber.az/post/opredeleno-tochnoe-mestoraspolozhenie-budushej-stancii-bakmetropolitena" target="_blank" rel="noopener noreferrer">↗ Caliber.az (B-5)</a>
+          <a class="src-link" href="https://www.aiib.org/en/projects/details/2026/_download/Azerbaijan/Updated-PSI-P001107-Azerbaijan-Baku-Metro-Expansion-Project-Green-Line.pdf" target="_blank" rel="noopener noreferrer">↗ AIIB P001107 (PDF)</a>
+        </div>
+      </div>
+      <p style="font-size:11.5px;color:var(--mute);margin-bottom:8px">${esc(T('planHint'))}</p>
+      <h3 style="color:${LINES.purple.css}">${esc(T('planPurpleHdr'))}</h3>
+      ${purplePlan.map(mkPlanCard).join('')}
+      <h3 style="color:${LINES.green.css}">${esc(T('planGreenHdr'))}</h3>
+      ${greenPlan.map(mkPlanCard).join('')}`;
+    B.querySelectorAll('.plan-item').forEach(el => {
+      const f = () => {
+        const id = el.dataset.id, s = SM[id];
+        if (s.build && !$('tBuild').checked) $('tBuild').checked = true;
+        if (s.plan && !planOn(YEAR)) setYear(PLAN_YEAR);
+        else if (s.build && !buildOn(YEAR)) setYear(2026);
+        else apply();
+        select(id, true);
+      };
+      el.onclick = f;
+      el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } };
+    });
+  } else if (tab === 'hist') {
+    B.innerHTML = `<h3>${esc(T('histTitle'))}</h3><p style="font-size:11.5px;color:var(--mute)">${esc(T('histHint'))}</p>` +
+      HIST.map(h => `<div class="ev" style="--c:${LINES[h[2]].css}" data-y="${h[0].slice(0, 4)}"><b>${fmtD(h[0])}</b><span>${esc(trObj(h[1]))}</span></div>`).join('') +
+      `<h3>${esc(T('activeBuild'))}</h3><div class="ev" style="--c:#9aa3b2" data-y="2026"><b>2026</b><span>${esc(T('activeBuild1'))}</span></div><div class="ev" style="--c:#9aa3b2" data-y="2026"><b>${esc(T('underConstr'))}</b><span>${esc(T('activeBuild2'))}</span></div>`;
+    B.querySelectorAll('.ev').forEach(el => el.onclick = () => setYear(+el.dataset.y));
+  } else if (tab === 'ren') {
+    B.innerHTML = `<h3>${esc(T('renTitle'))}</h3><p style="font-size:11.5px;color:var(--mute)">${esc(T('renHint'))}</p>` +
+      REN.map(r => `<div class="ren"><b>${fmtD(r[0])}</b><span><s>${esc(trObj(r[1]))}</s> → ${esc(trObj(r[2]))}</span></div>`).join('');
+  } else {
+    const ln = (c, d = '', w = 2.5) => `<line x1="2" y1="10" x2="34" y2="10" stroke="${c}" stroke-width="${w}" ${d}/>`;
+    const items = LANG === 'ru' ? [
+      [`<rect x="10" y="2" width="16" height="16" rx="3" fill="#e8352e"/><text x="18" y="14" fill="#fff" font-size="11" text-anchor="middle" font-weight="700">1</text>`, 'Номер линии'],
+      [ln('#e8352e'), 'Главные пути (I и II пути)'],
+      [`<rect x="4" y="3" width="28" height="14" rx="2" fill="#e8352e" fill-opacity="0.33" stroke="#ffffff" stroke-opacity="0.4"/>`, 'Зал станции и платформа'],
+      [`<rect x="10" y="6" width="16" height="9" fill="#cfd8e6"/><circle cx="18" cy="5" r="2.5" fill="#22a750"/>`, 'Наземный вестибюль'],
+      [ln('#ffffff', '', 3.5), 'Пешеходный переход'],
+      [ln('#ffd23f'), 'Служебная соединительная ветвь'],
+      [`<text x="18" y="14" fill="#9fd0ff" font-size="10" text-anchor="middle">1660</text>`, 'Длина перегона в метрах'],
+      [ln('#c9d1dc', '', 2), 'Пути депо и оборота'],
+      [ln('#e8d24a', '', 2), 'Неэлектрифицированные пути'],
+      [ln('#b7e07a', '', 2), 'Строящиеся пути в депо'],
+      [ln('#4fb3ff', 'stroke-dasharray="4 3"', 2), 'Ветвь к железной дороге'],
+      [`<path d="M6 17 A12 12 0 0 1 30 17" fill="none" stroke="#8fa3bf" stroke-width="2.5"/>`, 'Портал тоннеля'],
+      [ln('#9aa3b2', 'stroke-dasharray="3 3"'), 'Строящиеся участки и депо'],
+      [ln('#a24bc0', 'stroke-dasharray="2 3"', 2.5), 'Концептуальный план 2025–2030 (B-5–B-8, Y-14–Y-17)'],
+      [`<rect x="4" y="3" width="28" height="14" fill="#d8262a" fill-opacity="0.14" stroke="#d8262a" stroke-width="1.5"/>`, 'Граница территории депо'],
+      [`<circle cx="18" cy="10" r="6" fill="#c0392b"/>`, 'Поворотный круг'],
+      [`<rect x="10" y="2" width="16" height="16" fill="#5aa0ff" fill-opacity="0.4" stroke="#5aa0ff"/>`, 'Мотодепо'],
+    ] : [
+      [`<rect x="10" y="2" width="16" height="16" rx="3" fill="#e8352e"/><text x="18" y="14" fill="#fff" font-size="11" text-anchor="middle" font-weight="700">1</text>`, 'Xəttin nömrəsi'],
+      [ln('#e8352e'), 'Əsas yollar (I və II yol)'],
+      [`<rect x="4" y="3" width="28" height="14" rx="2" fill="#e8352e" fill-opacity="0.33" stroke="#ffffff" stroke-opacity="0.4"/>`, 'Stansiya zalı və platforma'],
+      [`<rect x="10" y="6" width="16" height="9" fill="#cfd8e6"/><circle cx="18" cy="5" r="2.5" fill="#22a750"/>`, 'Yerüstü vestibül'],
+      [ln('#ffffff', '', 3.5), 'Piyada keçidi'],
+      [ln('#ffd23f'), 'Xidməti birləşdirici xətt'],
+      [`<text x="18" y="14" fill="#9fd0ff" font-size="10" text-anchor="middle">1660</text>`, 'Peregon uzunluğu, m'],
+      [ln('#c9d1dc', '', 2), 'Depo və dönmə yolları'],
+      [ln('#e8d24a', '', 2), 'Elektrikləşdirilməmiş yollar'],
+      [ln('#b7e07a', '', 2), 'Depoda tikilən yollar'],
+      [ln('#4fb3ff', 'stroke-dasharray="4 3"', 2), 'Dəmir yoluna birləşdirici yol'],
+      [`<path d="M6 17 A12 12 0 0 1 30 17" fill="none" stroke="#8fa3bf" stroke-width="2.5"/>`, 'Tunel portalı'],
+      [ln('#9aa3b2', 'stroke-dasharray="3 3"'), 'Tikilən sahələr və depolar'],
+      [ln('#a24bc0', 'stroke-dasharray="2 3"', 2.5), 'Konseptual plan 2025–2030 (B-5–B-8, Y-14–Y-17)'],
+      [`<rect x="4" y="3" width="28" height="14" fill="#d8262a" fill-opacity="0.14" stroke="#d8262a" stroke-width="1.5"/>`, 'Depo ərazisinin sərhədi'],
+      [`<circle cx="18" cy="10" r="6" fill="#c0392b"/>`, 'Döndərmə dairəsi'],
+      [`<rect x="10" y="2" width="16" height="16" fill="#5aa0ff" fill-opacity="0.4" stroke="#5aa0ff"/>`, 'Motodepo'],
+    ];
+    const facts = LANG === 'ru' ? [
+      'Бакинское метро — первый метрополитен в исламском и тюркском мире, а также на всём Ближнем Востоке.',
+      'Самый крутой уклон среди метрополитенов бывшего СССР находится в Баку — 62‰ на перегоне Низами – Элмляр Академиясы.',
+      'Первоначальное название станции Бакмил — «Депо»; в 1979 году она стала «Электрозаводом», а в 1993 году получила название «Бакмил».',
+      'На узле 28 Мая вилочное движение разделено на две самостоятельные линии — полустанция Джафар Джаббарлы открывалась в два этапа (1993 и 2008 годы).'
+    ] : [
+      'Bakı metrosu İslam və Türk dövlətləri arasında, eləcə də Yaxın Şərqdə ümumiyyətlə ilk metropolitendir.',
+      'Keçmiş SSRİ metropolitenləri arasında ən dik qalxma Bakı metrosundadır — 62‰, Nizami – Elmlər Akademiyası peregonu.',
+      'Bakmil stansiyasının ilk adı «Depo» olub; 1979-da «Elektrozavod», 1993-də «Bakmil» adlandırılıb.',
+      '28 May qovşağında çəngəlvari hərəkət iki ayrı xəttə bölünüb — Cəfər Cabbarlı yarımstansiyası iki mərhələdə (1993 və 2008) açılıb.'
+    ];
+    B.innerHTML = `<h3>${esc(T('legTitle'))}</h3>` + items.map(([s, t]) => `<div class="lg"><svg viewBox="0 0 36 20">${s}</svg><span>${esc(t)}</span></div>`).join('') +
+      `<h3>${esc(T('factsTitle'))}</h3>` + facts.map(f => `<div class="fact">${esc(f)}</div>`).join('') +
+      `<h3>${esc(T('aboutTitle'))}</h3>
+      <p>${esc(T('aboutP1'))}</p>
+      <p>${esc(T('aboutP2'))}</p>
+      <p class="credit">${esc(T('credit'))}</p>`;
+  }
+}
+
+/* ================= ВЫБОР / КАРТОЧКА СТАНЦИИ ================= */
+const ring = new THREE.Mesh(new THREE.TorusGeometry(1.3, .05, 8, 48), new THREE.MeshBasicMaterial({ color: 0xffd23f }));
+ring.rotation.x = Math.PI / 2;
+ring.visible = false;
+scene.add(ring);
+
+function select(id, fly) {
+  if (!SM[id]) return;
+  selId = id;
+  ring.visible = true;
+  ring.position.copy(stObjs[id].p).add(new THREE.Vector3(0, .3, 0));
+  for (const k in stLbls) stLbls[k].element.classList.toggle('sel', k === id);
+  showInfo(id);
+  if (fly) flyTo(stObjs[id].p.clone(), 13);
+}
+
+function showInfo(id) {
+  const st = SM[id], Y = YEAR, L = LINES[st.line];
+  const nb = SEG.filter(s => s.a === id || s.b === id).map(s => {
+    const o = s.a === id ? s.b : s.a;
+    const on = s.build ? buildOn(Y) : isOpen(s.open, Y);
+    const closedTag = (on || s.plan) ? '' : ` <small style="color:#8593aa">(${fmtD(s.open)} ${esc(T('openedSuffix'))})</small>`;
+    const steepTag = s.steep ? ' <b style="color:#ffd23f">62‰</b>' : '';
+    return `<div><span class="nb" data-id="${o}">${esc(nameAt(SM[o], Y))}</span> — ${esc(fmtSegDist(s))}${closedTag}${steepTag}</div>`;
+  }).join('');
+  const stNamesList = st.names[LANG] || st.names.az;
+  const names = stNamesList.length > 1
+    ? stNamesList.map(([d, n]) => `${esc(n)} <small style="color:#8593aa">${LANG === 'ru' ? `с ${fmtD(d)}` : `${fmtD(d)}-dən`}</small>`).join('<br>')
+    : '—';
+  const tr = st.tr ? `<span class="nb" data-id="${st.tr}">${esc(nameAt(SM[st.tr], Y))}</span> (${esc(lineName(SM[st.tr].line))})` : '—';
+  const typeStr = st.ground ? T('groundSt') : st.plan ? T('plannedLbl') : st.build ? T('underConstr') : T('underground');
+  const openStr = st.plan ? `${st.planYear || '2025–2030'} (${LANG === 'ru' ? 'план' : 'plan'})` : st.build ? T('underConstr2026') : fmtD(st.open);
+  const noteTxt = st.note ? trObj(st.note) : '';
+  const srcHtml = st.src ? `<a class="src-link" href="${esc(st.src.url)}" target="_blank" rel="noopener noreferrer">↗ ${esc(T('infoSrc'))}: ${esc(trObj(st.src.label))}</a>` : '';
+  $('info').innerHTML = `<button type="button" class="x" aria-label="${esc(T('infoClose'))}">×</button>
+    <h2>${st.code ? `<span class="st-code">${esc(st.code)}</span>` : ''}${esc(nameAt(st, Y))}</h2>
+    <div class="badge"><i style="background:${L.css}"></i>${esc(lineName(st.line))}</div>
+    <dl>
+      <dt>${esc(T('infoOpen'))}</dt><dd>${esc(openStr)}</dd>
+      <dt>${esc(T('infoType'))}</dt><dd>${esc(typeStr)}</dd>
+      <dt>${esc(T('infoNames'))}</dt><dd>${names}</dd>
+      <dt>${esc(T('infoNb'))}</dt><dd>${nb || '—'}</dd>
+      <dt>${esc(T('infoTr'))}</dt><dd>${tr}</dd>
+    </dl>${noteTxt ? `<div class="note">${esc(noteTxt)}</div>` : ''}${srcHtml}`;
+  $('info').classList.remove('hidden');
+  $('info').querySelector('.x').onclick = closeInfo;
+  $('info').querySelectorAll('.nb').forEach(el => el.onclick = () => {
+    const targetId = el.dataset.id, s = SM[targetId];
+    if (s.build && !$('tBuild').checked) $('tBuild').checked = true;
+    if (s.plan && !planOn(YEAR)) setYear(PLAN_YEAR);
+    else if (targetId === 'cc' && YEAR < PLAN_YEAR) setYear(PLAN_YEAR);
+    else if (!s.plan && !(s.build ? buildOn(YEAR) : isOpen(s.open, YEAR))) setYear(s.build ? 2026 : +s.open.slice(0, 4));
+    else apply();
+    select(targetId, true);
+  });
+}
+
+function closeInfo() {
+  selId = null;
+  ring.visible = false;
+  $('info').classList.add('hidden');
+  for (const k in stLbls) stLbls[k].element.classList.remove('sel');
+}
+
+/* ================= КАМЕРА ================= */
+let fly = null;
+controls.addEventListener('start', () => { fly = null; });
+function flyTo(target, dist = 14, dirV = new THREE.Vector3(.5, .85, .9)) {
+  const d = dirV.clone().normalize();
+  fly = { p0: camera.position.clone(), t0: controls.target.clone(), p1: target.clone().addScaledVector(d, dist), t1: target.clone(), k: 0 };
+}
+const VIEWS = {
+  all: () => flyTo(new THREE.Vector3(-2, -2, -6), 78, new THREE.Vector3(.35, .8, .75)),
+  top: () => flyTo(new THREE.Vector3(-2, 0, -6), 92, new THREE.Vector3(0, 1, .02)),
+  side: () => flyTo(new THREE.Vector3(-2, -3, 2), 70, new THREE.Vector3(.05, .12, 1)),
+  m28: () => flyTo(V(456, 835, -3), 12, new THREE.Vector3(.7, .8, .8)),
+  tc1: () => flyTo(V(560, 590, 0), 26, new THREE.Vector3(.4, .9, .7)),
+  tc2: () => flyTo(V(380, 540, 0), 28, new THREE.Vector3(.4, .9, .7)),
+  l3: () => flyTo(V(190, 880, -4), 34, new THREE.Vector3(.6, .8, .7)),
+};
+const view = k => VIEWS[k]();
+camera.position.set(-2, 120, 70);
+controls.target.set(-2, -2, -6);
+
+/* ================= СОБЫТИЯ И ПАНЕЛИ ================= */
+function setLang(l) {
+  if (!I18N[l]) return;
+  LANG = l;
+  try { localStorage.setItem('bm3d_lang', l); } catch {}
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('on', b.dataset.lang === l));
+  applyChrome();
+  lastMetaKey = '';
+  lastListKey = '';
+  renderTab();
+  apply();
+}
+document.querySelectorAll('.lang-btn').forEach(b => {
+  b.classList.toggle('on', b.dataset.lang === LANG);
+  b.onclick = () => setLang(b.dataset.lang);
+});
+
+$('btnToggleTools').onclick = () => {
+  $('tools').classList.toggle('hidden');
+  syncBarStates();
+};
+$('btnTogglePanel').onclick = () => {
+  $('panel').classList.toggle('hidden');
+  syncBarStates();
+};
+$('btnToggleTl').onclick = () => {
+  $('timelineBar').classList.toggle('hidden');
+  syncBarStates();
+};
+$('btnClosePanel').onclick = () => {
+  $('panel').classList.add('hidden');
+  syncBarStates();
+};
+$('btnCompactTl').onclick = () => {
+  const comp = $('timelineBar').classList.toggle('compact');
+  $('btnCompactTl').textContent = comp ? '+' : '—';
+  syncBarStates();
+};
+
+function setYear(y) {
+  let idx = ACTIVE_YEARS.findIndex(v => v >= y);
+  if (idx === -1) idx = ACTIVE_YEARS.length - 1;
+  YEAR = ACTIVE_YEARS[idx];
+  apply();
+}
+function stepYear(delta) {
+  const curIdx = ACTIVE_YEARS.indexOf(YEAR);
+  if (curIdx === -1) return;
+  const next = Math.max(0, Math.min(ACTIVE_YEARS.length - 1, curIdx + delta));
+  if (next !== curIdx) setYear(ACTIVE_YEARS[next]);
+}
+$('btnPrevYear').onclick = () => stepYear(-1);
+$('btnNextYear').onclick = () => stepYear(1);
+$('year').addEventListener('input', e => {
+  const idx = Math.max(0, Math.min(ACTIVE_YEARS.length - 1, +e.target.value));
+  YEAR = ACTIVE_YEARS[idx];
+  apply();
+});
+
+let playT = null;
+function stopPlay() {
+  if (playT) { clearInterval(playT); playT = null; $('play').textContent = '▶'; }
+}
+$('play').onclick = () => {
+  if (playT) { stopPlay(); return; }
+  const lastYear = ACTIVE_YEARS[ACTIVE_YEARS.length - 1];
+  if (YEAR >= lastYear) setYear(ACTIVE_YEARS[0]);
+  $('play').textContent = '❚❚';
+  playT = setInterval(() => {
+    const curIdx = ACTIVE_YEARS.indexOf(YEAR);
+    if (curIdx === -1 || curIdx >= ACTIVE_YEARS.length - 1) { stopPlay(); return; }
+    setYear(ACTIVE_YEARS[curIdx + 1]);
+  }, 750);
+};
+const moveKeys = new Set();
+const WASD_CODES = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD']);
+let shiftHeld = false;
+function clearMoveKeys() {
+  moveKeys.clear();
+  shiftHeld = false;
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { stopPlay(); clearMoveKeys(); }
+});
+window.addEventListener('blur', clearMoveKeys);
+document.addEventListener('keyup', e => {
+  shiftHeld = e.shiftKey;
+  moveKeys.delete(e.code);
+});
+document.addEventListener('keydown', e => {
+  shiftHeld = e.shiftKey;
+  const active = document.activeElement;
+  const inText = /INPUT|TEXTAREA|SELECT/.test(active?.tagName || '') || Boolean(active?.isContentEditable);
+  if (WASD_CODES.has(e.code) && !(e.ctrlKey || e.metaKey || e.altKey) && !inText) {
+    e.preventDefault();
+    moveKeys.add(e.code);
+    fly = null;
+    return;
+  }
+  const typing = /INPUT|BUTTON|TEXTAREA|SELECT/.test(active?.tagName || '') || Boolean(active?.closest?.('.st,.plan-item'));
+  if (e.key === 'Escape') {
+    if (selId) closeInfo();
+    else if (!$('panel').classList.contains('hidden')) { $('panel').classList.add('hidden'); syncBarStates(); }
+    else if (!$('tools').classList.contains('hidden')) { $('tools').classList.add('hidden'); syncBarStates(); }
+  } else if (!typing && e.code === 'Space') {
+    e.preventDefault();
+    $('play').click();
+  } else if (!typing && e.key === 'ArrowLeft') {
+    stepYear(-1);
+  } else if (!typing && e.key === 'ArrowRight') {
+    stepYear(1);
+  }
+});
+
+['tGround','tTunnel','tTrains','tDist','tLabels','tDepot','tBuild'].forEach(id => $(id).addEventListener('change', apply));
+$('tRotate').addEventListener('change', e => { controls.autoRotate = e.target.checked; });
+
+/* Raycasting */
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+const visChain = o => { while (o) { if (!o.visible) return false; o = o.parent; } return true; };
+let down = null;
+renderer.domElement.addEventListener('pointerdown', e => {
+  down = (e.isPrimary && e.button === 0) ? [e.clientX, e.clientY] : null;
+});
+renderer.domElement.addEventListener('pointercancel', () => { down = null; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down || !e.isPrimary || e.button !== 0) { down = null; return; }
+  const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]);
+  down = null;
+  if (moved > 5) return;
+  setMouse(e);
+  ray.setFromCamera(mouse, camera);
+  const h = ray.intersectObjects(pickables, false).find(i => visChain(i.object));
+  if (h) select(h.object.userData.st, true);
+});
+renderer.domElement.addEventListener('pointerleave', () => { $('tip').style.display = 'none'; renderer.domElement.style.cursor = ''; });
+
+function setMouse(e) {
+  mouse.x = e.clientX / innerWidth * 2 - 1;
+  mouse.y = -(e.clientY / innerHeight) * 2 + 1;
+}
+function placeTip(tip, e) {
+  tip.style.display = 'block';
+  const w = tip.offsetWidth || 220, h = tip.offsetHeight || 50;
+  tip.style.left = Math.max(8, Math.min(e.clientX + 14, innerWidth - w - 8)) + 'px';
+  tip.style.top = Math.max(8, Math.min(e.clientY + 14, innerHeight - h - 8)) + 'px';
+}
+
+let lastMove = 0;
+renderer.domElement.addEventListener('pointermove', e => {
+  if (e.buttons !== 0) { $('tip').style.display = 'none'; return; }
+  const now = performance.now();
+  if (now - lastMove < 50) return;
+  lastMove = now;
+  setMouse(e);
+  ray.setFromCamera(mouse, camera);
+  const tip = $('tip');
+  const hs = ray.intersectObjects(pickables, false).find(i => visChain(i.object));
+  if (hs) {
+    const s = SM[hs.object.userData.st];
+    tip.innerHTML = `<b>${esc(nameAt(s, YEAR))}</b> · ${esc(lineName(s.line))}`;
+    placeTip(tip, e);
+    renderer.domElement.style.cursor = 'pointer';
+    return;
+  }
+  const h = ray.intersectObjects(shellMeshes, false).find(i => visChain(i.object));
+  renderer.domElement.style.cursor = '';
+  if (h) {
+    const s = h.object.userData.seg;
+    const openedLbl = LANG === 'ru' ? 'открыт' : 'açılış';
+    const segDesc = s.plan ? esc(T('plannedLbl')) : s.build ? esc(T('underConstr')) : `${esc(fmtSegDist(s))} · ${openedLbl} ${fmtD(s.open)}`;
+    const steepLine = s.steep ? `<br><span style="color:#ffd23f">${esc(T('steepNote'))}</span>` : '';
+    tip.innerHTML = `<b>${esc(nameAt(SM[s.a], YEAR))} — ${esc(nameAt(SM[s.b], YEAR))}</b><br>${segDesc}${steepLine}`;
+    placeTip(tip, e);
+  } else tip.style.display = 'none';
+});
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  lr.setSize(innerWidth, innerHeight);
+  labelsDirty = true;
+});
+
+/* ================= ЦИКЛ РЕНДЕРА ================= */
+const clock = new THREE.Clock();
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const prevCamMat = new Float32Array(16);
+
+const _camFwd = new THREE.Vector3();
+const _camRight = new THREE.Vector3();
+const _panTarget = new THREE.Vector3();
+const _panVel = new THREE.Vector3();
+const _panStep = new THREE.Vector3();
+
+function loop() {
+  requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
+  if (fly) {
+    fly.k = Math.min(1, fly.k + dt / 1.3);
+    const e = fly.k < .5 ? 2 * fly.k * fly.k : 1 - (-2 * fly.k + 2) ** 2 / 2;
+    camera.position.lerpVectors(fly.p0, fly.p1, e);
+    controls.target.lerpVectors(fly.t0, fly.t1, e);
+    if (fly.k >= 1) fly = null;
+  }
+  const fIn = (moveKeys.has('KeyW') ? 1 : 0) - (moveKeys.has('KeyS') ? 1 : 0);
+  const rIn = (moveKeys.has('KeyD') ? 1 : 0) - (moveKeys.has('KeyA') ? 1 : 0);
+  _panTarget.set(0, 0, 0);
+  if (fIn || rIn) {
+    camera.getWorldDirection(_camFwd);
+    _camFwd.y = 0;
+    if (_camFwd.lengthSq() < 1e-6) _camFwd.set(0, 0, -1);
+    else _camFwd.normalize();
+    _camRight.set(-_camFwd.z, 0, _camFwd.x);
+    const camDist = camera.position.distanceTo(controls.target);
+    const speed = THREE.MathUtils.clamp(camDist * 0.9, 6, 95) * (shiftHeld ? 1.8 : 1);
+    _panTarget.addScaledVector(_camFwd, fIn).addScaledVector(_camRight, rIn).normalize().multiplyScalar(speed);
+  }
+  if (reduce) _panVel.copy(_panTarget);
+  else _panVel.lerp(_panTarget, 1 - Math.exp(-12 * dt));
+  if (_panVel.lengthSq() > 1e-4) {
+    _panStep.copy(_panVel).multiplyScalar(dt);
+    const nx = THREE.MathUtils.clamp(controls.target.x + _panStep.x, -60, 60);
+    const nz = THREE.MathUtils.clamp(controls.target.z + _panStep.z, -55, 45);
+    const dx = nx - controls.target.x;
+    const dz = nz - controls.target.z;
+    controls.target.x = nx;
+    controls.target.z = nz;
+    camera.position.x += dx;
+    camera.position.z += dz;
+  } else {
+    _panVel.set(0, 0, 0);
+  }
+  controls.autoRotate = $('tRotate').checked && !fly;
+  if (!reduce && trainsG.visible) updTrains(dt);
+  if (ring.visible) {
+    const s = 1 + .15 * Math.sin(t * 4);
+    ring.scale.set(s, s, s);
+  }
+  controls.update();
+  renderer.render(scene, camera);
+
+  const el = camera.matrixWorldInverse.elements;
+  let camMoved = false;
+  for (let i = 0; i < 16; i++) {
+    if (el[i] !== prevCamMat[i]) { camMoved = true; prevCamMat.set(el); break; }
+  }
+  if (labelsDirty || camMoved) {
+    lr.render(scene, camera);
+    labelsDirty = false;
+  }
+}
+
+initTimelineSlider();
+applyChrome();
+renderTab();
+apply();
+syncBarStates();
+if (reduce) updTrains(0);
+loop();
+view('all');
+})();
+</script>
+</body>
+</html>
