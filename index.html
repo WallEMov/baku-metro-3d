@@ -477,7 +477,6 @@ const I18N = {
     ptoLbl: 'TXM (PTO)',
     washBay: 'Yuma sahəsi',
     firstDepotSt: '1-ci stansiya «Depo»',
-    ghostTunnel: 'Ləğv edilmiş tunel (28 May – Xətai)',
     ev1979Close: 'Nizami istiqamətində II yol açılıb; I yol müvəqqəti möhkəmləndirmə işlərinə bağlanıb',
     ev1988Recon: '28 May – Xətai hərəkəti dayandırılıb, köhnə II yol sökülüb; Cəfər Cabbarlı stansiyasının tikintisi',
     ccRepairLbl: 'Təmir (I yol)',
@@ -585,7 +584,6 @@ const I18N = {
     ptoLbl: 'ПТО',
     washBay: 'Мойка',
     firstDepotSt: '1-я станция «Депо»',
-    ghostTunnel: 'Ликвидированный тоннель (28 Мая – Хатаи)',
     ev1979Close: 'Открыт II путь на Низами; I путь временно закрыт на укрепительные работы (14.04.1979–28.04.1980)',
     ev1988Recon: 'Движение 28 Мая – Хатаи закрыто, демонтаж старого II пути; строительство ст. Джафар Джаббарлы',
     ccRepairLbl: 'Ремонт (I путь)',
@@ -995,8 +993,6 @@ const portalGeo = new THREE.TorusGeometry(.55, .1, 8, 18, Math.PI);
 const sidingMat = new THREE.MeshStandardMaterial({ color: 0xc9d1dc, emissive: 0x8ea0b8, emissiveIntensity: .25, metalness: .35, roughness: .4 });
 const ptoMat = new THREE.MeshStandardMaterial({ color: 0xffd23f, emissive: 0xffa800, emissiveIntensity: .25, transparent: true, opacity: .65 });
 const bufferMat = new THREE.MeshStandardMaterial({ color: 0xff5a5a, emissive: 0xcc2222, emissiveIntensity: .4 });
-const ghostLineMat = new THREE.LineDashedMaterial({ color: 0x8f9eb5, dashSize: .45, gapSize: .35, transparent: true, opacity: .7 });
-const ghostShellMat = new THREE.MeshBasicMaterial({ color: 0x7c8ca6, wireframe: true, transparent: true, opacity: .16 });
 const warnTrackMat = new THREE.LineDashedMaterial({ color: 0xffb347, dashSize: .4, gapSize: .3, transparent: true, opacity: .9 });
 const bufferGeo = new THREE.BoxGeometry(.14, .18, .08);
 const ptoBoxGeo = new THREE.BoxGeometry(.22, .16, 1.15);
@@ -1062,8 +1058,9 @@ function mkSingleTrack(pts, mat, shMat, segRef) {
   scene.add(grp);
   return { grp, rail, sh, curve: c };
 }
-const g1Left  = mkSingleTrack(CC_G1_II, trackMat.green, shellMat.green, SEGM['G1']);
-const g1Right = mkSingleTrack(CC_G1_I,  trackMat.green, shellMat.green, SEGM['G1']);
+const g1Left      = mkSingleTrack(CC_G1_II, trackMat.green, shellMat.green, SEGM['G1']);
+const g1Right     = mkSingleTrack([[478,854,DG],[478,840,DG],[478,820,DG],[478,806,DG],[483,796,DG],[494,792,DG]], trackMat.green, shellMat.green, SEGM['G1']);
+const g1RightEast = mkSingleTrack([[494,792,DG],[545,792,DG]], trackMat.green, shellMat.green, SEGM['G1']);
 const g2Left  = mkSingleTrack(CC_G2_II, trackMat.green, shellMat.green, SEGM['G2']);
 const g2Right = mkSingleTrack(CC_G2_I,  trackMat.green, shellMat.green, SEGM['G2']);
 const g2BuildLeft  = mkSingleTrack(CC_G2_II, buildTrack, buildShell);
@@ -1217,7 +1214,7 @@ function service(p, from, col = 0xffd23f, build = false, afterOnly = false) {
   misc.push({ obj: m, from, build, afterOnly });
   return c;
 }
-service([[465,803,DR],[471,797,DG],[482,794,DG],[494,792,DG]], 1993, 0xffd23f, false, false);
+service([[465,810,DR],[468,801,DR],[476,795,DG],[494,792,DG]], 1993, 0xffd23f, false, false);
 const svc2 = service([[230,792,DG],[236,786,DG],[244,780,DP],[252,777,DP]], 2016);
 {
   const o = label('', 'sm', svc2.getPointAt(.5).add(new THREE.Vector3(-1.4, .5, 0)));
@@ -1272,22 +1269,8 @@ nizamiTo28Lbl.element.style.color = '#38e8ff';
 nizamiTo28Lbl.element.style.borderColor = 'rgba(0,212,255,.55)';
 regLabel(nizamiTo28Lbl, () => { nizamiTo28Lbl.element.textContent = T('histTunnelNizami'); });
 
-/* --- Исторические элементы узла 28 Мая (1979 закрытие I пути, 1988 демонтаж II пути) --- */
+/* --- Исторический элемент узла 28 Мая (1979 временное закрытие I пути) --- */
 {
-  const ghostPts = pts3([[465,824,DR],[461,812,DR],[462,796,DG],[472,786,DG]]);
-  const ghostCurve = mkCurve(ghostPts);
-  const ghostLn = new THREE.Line(new THREE.BufferGeometry().setFromPoints(ghostCurve.getPoints(40)), ghostLineMat);
-  ghostLn.computeLineDistances();
-  scene.add(ghostLn);
-  misc.push({ obj: ghostLn, from: 1988 });
-  const ghostSh = new THREE.Mesh(new THREE.TubeGeometry(ghostCurve, 32, .22, 8, false), ghostShellMat);
-  scene.add(ghostSh);
-  misc.push({ obj: ghostSh, from: 1988, tunnelOnly: true });
-  const ghostLbl = label('', 'sm', ghostCurve.getPointAt(.55).add(new THREE.Vector3(0, 1.15, 0)));
-  ghostLbl.element.style.color = '#b8c4d8';
-  ghostLbl.element.style.borderStyle = 'dashed';
-  misc.push({ obj: ghostLbl, from: 1988, to: 1992, lbl: true, textKey: 'ghostTunnel' });
-
   const warnPts = offsetPts(nizamiTo28Pts, -0.2);
   const warnCurve = mkCurve(warnPts);
   const warnLn = new THREE.Line(new THREE.BufferGeometry().setFromPoints(warnCurve.getPoints(40)), warnTrackMat);
@@ -1966,6 +1949,8 @@ function apply() {
   g1Left.grp.visible = showG1L; g1Left.sh.visible = showG1L && o.tunnel;
   g1Right.grp.visible = showG1R; g1Right.sh.visible = showG1R && o.tunnel;
   g1Right.rail.material = ccInactive ? buildTrack : trackMat.green;
+  g1RightEast.grp.visible = showG1L; g1RightEast.sh.visible = showG1L && o.tunnel;
+  g1RightEast.rail.material = splitMode === 'before' ? buildTrack : trackMat.green;
   g2Left.grp.visible = showG2After; g2Left.sh.visible = showG2After && o.tunnel;
   g2Right.grp.visible = showG2After; g2Right.sh.visible = showG2After && o.tunnel;
   g2BuildLeft.grp.visible = showG2Build; g2BuildLeft.sh.visible = showG2Build;
@@ -2156,7 +2141,6 @@ function renderTab() {
       [ln('#c9d1dc', '', 2) + `<line x1="8" y1="6" x2="28" y2="14" stroke="#e8352e" stroke-width="2"/><line x1="28" y1="6" x2="8" y2="14" stroke="#e8352e" stroke-width="2"/>`, 'Съезд и оборотный тупик'],
       [`<rect x="6" y="6" width="24" height="8" rx="2" fill="#ffd23f" fill-opacity="0.8"/>`, 'ПТО (пункт технического обслуживания)'],
       [`<rect x="5" y="4" width="11" height="12" rx="2" fill="#e8352e"/><text x="10.5" y="13" fill="#fff" font-size="8.5" text-anchor="middle" font-weight="700">I</text><rect x="20" y="4" width="11" height="12" rx="2" fill="#e8352e"/><text x="25.5" y="13" fill="#fff" font-size="8.5" text-anchor="middle" font-weight="700">II</text>`, 'Номера главных путей (I / II)'],
-      [ln('#8f9eb5', 'stroke-dasharray="3 3"', 2), 'Ликвидированный путь / пустой тоннель'],
     ] : [
       [`<rect x="10" y="2" width="16" height="16" rx="3" fill="#e8352e"/><text x="18" y="14" fill="#fff" font-size="11" text-anchor="middle" font-weight="700">1</text>`, 'Xəttin nömrəsi'],
       [ln('#e8352e'), 'Əsas yollar (I və II yol)'],
@@ -2177,7 +2161,6 @@ function renderTab() {
       [ln('#c9d1dc', '', 2) + `<line x1="8" y1="6" x2="28" y2="14" stroke="#e8352e" stroke-width="2"/><line x1="28" y1="6" x2="8" y2="14" stroke="#e8352e" stroke-width="2"/>`, 'Keçid və dönmə tupiki'],
       [`<rect x="6" y="6" width="24" height="8" rx="2" fill="#ffd23f" fill-opacity="0.8"/>`, 'TXM / PTO (texniki xidmət məntəqəsi)'],
       [`<rect x="5" y="4" width="11" height="12" rx="2" fill="#e8352e"/><text x="10.5" y="13" fill="#fff" font-size="8.5" text-anchor="middle" font-weight="700">I</text><rect x="20" y="4" width="11" height="12" rx="2" fill="#e8352e"/><text x="25.5" y="13" fill="#fff" font-size="8.5" text-anchor="middle" font-weight="700">II</text>`, 'Əsas yolların nömrələri (I / II)'],
-      [ln('#8f9eb5', 'stroke-dasharray="3 3"', 2), 'Ləğv edilmiş yol / boş tunel'],
     ];
     const facts = LANG === 'ru' ? [
       'Бакинское метро — первый метрополитен в исламском и тюркском мире, а также на всём Ближнем Востоке.',
