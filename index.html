@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
@@ -455,7 +455,8 @@ const I18N = {
     activeBuild: 'Aktiv tikinti',
     activeBuild1: '8 Noyabr – 20 Sentyabr (3-cü xəttin davamı)',
     activeBuild2: '«Dərnəgül» elektrodeposu TÇ-2',
-    plan2027: 'Gözlənilən: B-4 («20 Sentyabr») stansiyasının açılışı və xətlərin ayrılmasının tamamlanması (2027)',
+    activeBuild3: 'Cəfər Cabbarlı (sağ platforma / I yol təmiri və Nizami tunelləri)',
+    plan2027: '2027: Cəfər Cabbarlının sağ platformasında (I yol) təmir gedir; B-4 («20 Sentyabr») və xətlərin ayrılması gözlənilir',
     plan2030: 'Konseptual inkişaf (2030–2045): 10 yeni stansiya (B-4–B-8, Y-14–Y-17)',
     renTitle: 'Stansiyaların adlarının dəyişməsi',
     renHint: 'Zaman şkalasını dəyişdikdə 3D modeldəki adlar da həmin ilin adına çevrilir.',
@@ -479,6 +480,10 @@ const I18N = {
     ghostTunnel: 'Ləğv edilmiş tunel (28 May – Xətai)',
     ev1979Close: 'Nizami istiqamətində II yol açılıb; I yol müvəqqəti möhkəmləndirmə işlərinə bağlanıb',
     ev1988Recon: '28 May – Xətai hərəkəti dayandırılıb, köhnə II yol sökülüb; Cəfər Cabbarlı stansiyasının tikintisi',
+    ccRepairLbl: 'Təmir (I yol)',
+    ccRepairType: 'Yeraltı (2 platforma; sağ zal — I yol təmirdədir)',
+    ccDualType: 'Yeraltı (2 ayrı platforma — I və II yol)',
+    ccHalfType: 'Yeraltı (sol yarımstansiya — II yol)',
   },
   ru: {
     docTitle: 'Бакинский метрополитен — 3D-схема путевого развития',
@@ -556,7 +561,8 @@ const I18N = {
     activeBuild: 'Текущее строительство',
     activeBuild1: '8 Ноября – 20 Сентября (продолжение 3-й линии)',
     activeBuild2: 'Электродепо ТЧ-2 «Дарнагюль»',
-    plan2027: 'Ожидается: открытие B-4 («20 Сентября») и завершение разделения линий (2027)',
+    activeBuild3: 'Джафар Джаббарлы (ремонт правого перрона / I пути и тоннели к Низами)',
+    plan2027: '2027: идёт ремонт правого перрона «Джафар Джаббарлы» (I путь); ожидается открытие B-4 («20 Сентября») и разделение линий',
     plan2030: 'Концептуальное развитие (2030–2045): 10 новых станций (B-4–B-8, Y-14–Y-17)',
     renTitle: 'Переименования станций',
     renHint: 'При переключении шкалы времени названия в 3D-модели обновляются на выбранный год.',
@@ -580,6 +586,10 @@ const I18N = {
     ghostTunnel: 'Ликвидированный тоннель (28 Мая – Хатаи)',
     ev1979Close: 'Открыт II путь на Низами; I путь временно закрыт на укрепительные работы (14.04.1979–28.04.1980)',
     ev1988Recon: 'Движение 28 Мая – Хатаи закрыто, демонтаж старого II пути; строительство ст. Джафар Джаббарлы',
+    ccRepairLbl: 'Ремонт (I путь)',
+    ccRepairType: 'Подземная (2 перрона; правый зал — I путь на ремонте)',
+    ccDualType: 'Подземная (2 отдельных перрона — I и II путь)',
+    ccHalfType: 'Подземная (левый зал — II путь)',
   }
 };
 
@@ -636,10 +646,10 @@ const ST = [
   { id:'xetai', line:'green', x:545, y:790, d:DG, a:0, open:'1968-02-22',
     names:{ az:[['1968-02-22','Şaumyan'],['1990-05-11','Xətai']], ru:[['1968-02-22','Шаумян'],['1990-05-11','Хатаи']] },
     note:{ az:'2-ci xəttin son stansiyası.', ru:'Конечная станция 2-й линии.' } },
-  { id:'cc', line:'green', x:449, y:840, d:DG, a:90, open:'1993-10-27',
+  { id:'cc', line:'green', x:463, y:840, d:DG, a:90, open:'1993-10-27',
     names:{ az:[['1993-10-27','Cəfər Cabbarlı']], ru:[['1993-10-27','Джафар Джаббарлы']] },
     tr:'m28',
-    note:{ az:'II yol üzrə 27.10.1993, I yol üzrə 16.12.2008 açılıb. 28 May stansiyası ilə keçid.', ru:'Открыта по II пути 27.10.1993, по I пути 16.12.2008. Пересадка на станцию 28 Мая.' } },
+    note:{ az:'28 May stansiyasının sol və sağ tərəfində yerləşən 2 ayrı platformadan ibarətdir: sol (qərb) zal — II yol (27.10.1993), sağ (şərq) zal — I yol (16.12.2008; 2026–2027-ci illərdə təmirdədir). Xətlər ayrıldıqdan sonra Xətaidən gələn qatarlar sol platformaya (Nizami istiqamətində), Nizamidən gələn qatarlar isə sağ platformaya (Xətai istiqamətində) daxil olur.', ru:'Состоит из 2 отдельных перронов по бокам от станции «28 Мая»: левый (западный) зал — II путь (откр. 27.10.1993), правый (восточный) зал — I путь (откр. 16.12.2008; в 2026–2027 гг. на ремонте). После разделения линий поезда со стороны «Хатаи» прибывают на левый перрон (к «Низами»), а со стороны «Низами» — на правый перрон (к «Хатаи»).' } },
   { id:'nizami', line:'green', x:400, y:885, d:DG, a:0, open:'1976-12-31',
     names:{ az:[['1976-12-31','Nizami']], ru:[['1976-12-31','Низами']] },
     note:{ az:'Nizami – Elmlər Akademiyası peregonunda keçmiş SSRİ metropolitenləri arasında ən dik qalxma var (62‰).', ru:'На перегоне Низами – Элмляр Академиясы находится самый крутой уклон среди метрополитенов бывшего СССР (62‰).' } },
@@ -767,6 +777,12 @@ const SEGM = Object.fromEntries(SEG.map(s => [s.id, s]));
 
 const FORK_28_XETAI = [[463,840,DR],[463,814,DR],[468,798,DG],[480,791,DG],[545,790,DG]];
 const FORK_NIZAMI_28 = [[400,885,DG],[425,885,DG],[442,876,DG],[456,858,DR],[463,840,DR]];
+
+/* Раздельные пути узла Джафар Джаббарлы (слева и справа от 28 Мая, по схеме v4.01a) */
+const CC_G1_II = [[545,788,DG],[502,788,DG],[484,788,-3.3],[472,789,-3.9],[463,791,-4.1],[454,796,-3.8],[449,806,-3.2],[448,818,DG],[448,840,DG],[448,854,DG]];
+const CC_G1_I  = [[478,854,DG],[478,840,DG],[478,820,DG],[478,806,DG],[483,796,DG],[496,792,DG],[545,792,DG]];
+const CC_G2_II = [[448,854,DG],[448,866,DG],[441,878,DG],[426,883,DG],[400,883,DG]];
+const CC_G2_I  = [[400,887,DG],[428,887,DG],[445,885,-3.5],[463,878,-4.1],[474,868,-3.5],[478,854,DG]];
 
 /* ================= ИСТОРИЯ / TARİXÇƏ ================= */
 const HIST = [
@@ -987,6 +1003,12 @@ const stripeGeo = new THREE.BoxGeometry(.31, .02, 2.2);
 const hallGeo = new THREE.BoxGeometry(1.05, .75, 2.7);
 const hallEdgesGeo = new THREE.EdgesGeometry(hallGeo);
 const roofGeo = new THREE.BoxGeometry(1.3, .06, 2.9);
+const ccHallGeo = new THREE.BoxGeometry(.82, .75, 2.7);
+const ccHallEdgesGeo = new THREE.EdgesGeometry(ccHallGeo);
+const ccStripeGeo = new THREE.BoxGeometry(.05, .025, 2.2);
+const repairPlatMat = new THREE.MeshStandardMaterial({ color: 0x6b5325, emissive: 0xffa800, emissiveIntensity: .18, roughness: .7 });
+const repairHallMat = new THREE.MeshBasicMaterial({ color: 0xffb347, wireframe: true, transparent: true, opacity: .45 });
+const repairEdgeMat = new THREE.LineBasicMaterial({ color: 0xffb347, transparent: true, opacity: .85 });
 
 function fmtSegDist(s) {
   if (s.plan) return T('plannedLbl');
@@ -999,6 +1021,13 @@ for (const s of SEG) {
   const g = new THREE.Group();
   scene.add(g);
   const P = pts3(s.p), curve = mkCurve(P), L = curve.getLength();
+  if (s.id === 'G1' || s.id === 'G2') {
+    segObjs[s.id] = { g, shell: new THREE.Group(), curve };
+    const lp = s.id === 'G1' ? V(512, 790, DG + .75) : V(422, 885, DG + .75);
+    const o = label('', 'dst', lp, distLbls);
+    o.userData.seg = s;
+    continue;
+  }
   const n = Math.max(12, Math.round(L * 6));
   const railGeo = mergeTubes([mkCurve(offsetPts(P, -0.2)), mkCurve(offsetPts(P, 0.2))], n, .055, 6);
   g.add(new THREE.Mesh(railGeo, s.plan ? planTrackMat[s.line] : s.build ? buildTrack : trackMat[s.line]));
@@ -1016,12 +1045,97 @@ for (const s of SEG) {
   }
 }
 
+/* Однопутные тоннели узла Джафар Джаббарлы (I и II пути) */
+function mkSingleTrack(pts, mat, shMat, segRef) {
+  const c = mkCurve(pts3(pts));
+  const n = Math.max(14, Math.round(c.getLength() * 7));
+  const grp = new THREE.Group();
+  grp.add(new THREE.Mesh(new THREE.TubeGeometry(c, n, .055, 6, false), mat));
+  const sh = new THREE.Mesh(new THREE.TubeGeometry(c, n, .30, 10, false), shMat);
+  if (segRef) { sh.userData.seg = segRef; shellMeshes.push(sh); }
+  grp.add(sh);
+  scene.add(grp);
+  return { grp, sh, curve: c };
+}
+const g1Left  = mkSingleTrack(CC_G1_II, trackMat.green, shellMat.green, SEGM['G1']);
+const g1Right = mkSingleTrack(CC_G1_I,  trackMat.green, shellMat.green, SEGM['G1']);
+const g2Left  = mkSingleTrack(CC_G2_II, trackMat.green, shellMat.green, SEGM['G2']);
+const g2Right = mkSingleTrack(CC_G2_I,  trackMat.green, shellMat.green, SEGM['G2']);
+const g2BuildLeft  = mkSingleTrack(CC_G2_II, buildTrack, buildShell);
+const g2BuildRight = mkSingleTrack(CC_G2_I,  buildTrack, buildShell);
+
+const ccBufL = new THREE.Mesh(bufferGeo, bufferMat);
+ccBufL.position.copy(V(448, 854.8, DG + .04));
+scene.add(ccBufL);
+const ccBufR = new THREE.Mesh(bufferGeo, bufferMat);
+ccBufR.position.copy(V(478, 854.8, DG + .04));
+scene.add(ccBufR);
+
 /* ================= ПОСТРОЕНИЕ СТАНЦИЙ ================= */
+let ccLeftG = null, ccRightG = null, ccRightParts = null, ccRepairLbl = null, ccRepairLine = null;
 for (const st of ST) {
   const g = new THREE.Group();
   scene.add(g);
   const p = V(st.x, st.y, st.d);
   g.position.copy(p);
+
+  if (st.id === 'cc') {
+    g.rotation.y = 0;
+
+    ccLeftG = new THREE.Group();
+    const platL = new THREE.Mesh(platGeo, platMat);
+    platL.position.set(-1.25, -.05, 0);
+    platL.userData.st = st.id;
+    const stripeL = new THREE.Mesh(ccStripeGeo, trackMat.green);
+    stripeL.position.set(-1.38, .01, 0);
+    const hallL = new THREE.Mesh(ccHallGeo, stMat.green);
+    hallL.position.set(-1.35, .25, 0);
+    hallL.userData.st = st.id;
+    const edL = new THREE.LineSegments(ccHallEdgesGeo, edgeMat);
+    edL.position.set(-1.35, .25, 0);
+    ccLeftG.add(platL, stripeL, hallL, edL);
+    g.add(ccLeftG);
+
+    ccRightG = new THREE.Group();
+    const platR = new THREE.Mesh(platGeo, platMat);
+    platR.position.set(1.25, -.05, 0);
+    platR.userData.st = st.id;
+    const stripeR = new THREE.Mesh(ccStripeGeo, trackMat.green);
+    stripeR.position.set(1.38, .01, 0);
+    const hallR = new THREE.Mesh(ccHallGeo, stMat.green);
+    hallR.position.set(1.35, .25, 0);
+    hallR.userData.st = st.id;
+    const edR = new THREE.LineSegments(ccHallEdgesGeo, edgeMat);
+    edR.position.set(1.35, .25, 0);
+    ccRightG.add(platR, stripeR, hallR, edR);
+    g.add(ccRightG);
+    ccRightParts = { platR, stripeR, hallR, edR };
+
+    pickables.push(hallL, platL, hallR, platR);
+    stObjs[st.id] = { g, p };
+    const lp = V(446, 840, 0);
+    const o = label('', 'lbl', new THREE.Vector3(lp.x, 1.35, lp.z));
+    o.element.style.setProperty('--c', LINES[st.line].css);
+    o.element.addEventListener('click', e => { e.stopPropagation(); select(st.id, true); });
+    o.element.addEventListener('pointerenter', () => { $('tip').style.display = 'none'; });
+    stLbls[st.id] = o;
+
+    const rp = V(476.5, 840, 0);
+    ccRepairLbl = label('', 'sm', new THREE.Vector3(rp.x, 1.15, rp.z));
+    ccRepairLbl.element.style.color = '#ffb347';
+    ccRepairLbl.element.style.borderColor = 'rgba(255,179,71,.7)';
+    ccRepairLbl.element.style.borderStyle = 'dashed';
+    regLabel(ccRepairLbl, () => { ccRepairLbl.element.textContent = T('ccRepairLbl'); });
+
+    ccRepairLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([V(478, 854, DG + .06), V(478, 806, DG + .06)]),
+      warnTrackMat
+    );
+    ccRepairLine.computeLineDistances();
+    scene.add(ccRepairLine);
+    continue;
+  }
+
   g.rotation.y = Math.PI / 2 - st.a * Math.PI / 180;
 
   const plat = new THREE.Mesh(platGeo, st.plan ? planTrackMat[st.line] : st.build ? buildTrack : platMat);
@@ -1066,7 +1180,19 @@ function transfer(a, b, from, afterOnly = false) {
   const o = label('', 'sm', A.clone().add(B).multiplyScalar(.5).add(new THREE.Vector3(0, .6, 0)));
   misc.push({ obj: o, from, afterOnly, lbl: true, textKey: 'transferLbl' });
 }
-transfer('m28', 'cc', 1993, true);
+function transferPts(A, B, from, withLbl = false) {
+  const m = beam(A, B, .11, new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: .5, transparent: true, opacity: .78 }));
+  scene.add(m);
+  misc.push({ obj: m, from });
+  if (withLbl) {
+    const o = label('', 'sm', A.clone().add(B).multiplyScalar(.5).add(new THREE.Vector3(0, .6, 0)));
+    misc.push({ obj: o, from, lbl: true, textKey: 'transferLbl' });
+  }
+}
+transferPts(V(452, 831, DG + .15), V(461, 831, DR + .15), 1993, true);
+transferPts(V(452, 849, DG + .15), V(461, 849, DR + .15), 1993, false);
+transferPts(V(465, 831, DR + .15), V(474, 831, DG + .15), 2008, false);
+transferPts(V(465, 849, DR + .15), V(474, 849, DG + .15), 2008, false);
 transfer('memar', 'memar2', 2016);
 function transferPlan(a, b) {
   const A = V(SM[a].x, SM[a].y, SM[a].d + .15), B = V(SM[b].x, SM[b].y, SM[b].d + .15);
@@ -1086,7 +1212,7 @@ function service(p, from, col = 0xffd23f, build = false, afterOnly = false) {
   misc.push({ obj: m, from, build, afterOnly });
   return c;
 }
-service([[463,828,DR],[458,822,DR],[452,818,DG],[449,824,DG]], 1968, 0xffd23f, false, true);
+service([[465,803,DR],[471,797,DG],[482,794,DG],[494,792,DG]], 1993, 0xffd23f, false, false);
 const svc2 = service([[230,792,DG],[236,786,DG],[244,780,DP],[252,777,DP]], 2016);
 {
   const o = label('', 'sm', svc2.getPointAt(.5).add(new THREE.Vector3(-1.4, .5, 0)));
@@ -1143,7 +1269,7 @@ regLabel(nizamiTo28Lbl, () => { nizamiTo28Lbl.element.textContent = T('histTunne
 
 /* --- Исторические элементы узла 28 Мая (1979 закрытие I пути, 1988 демонтаж II пути) --- */
 {
-  const ghostPts = offsetPts(fork28XetaiPts, 0.22);
+  const ghostPts = pts3([[465,824,DR],[461,812,DR],[462,796,DG],[472,786,DG]]);
   const ghostCurve = mkCurve(ghostPts);
   const ghostLn = new THREE.Line(new THREE.BufferGeometry().setFromPoints(ghostCurve.getPoints(40)), ghostLineMat);
   ghostLn.computeLineDistances();
@@ -1260,6 +1386,7 @@ function addTrackNums(x, y, d, line, horiz, from) {
 
 /* Красная линия (1-я) */
 addTailTurnback(462, 1002, 462, 1020, DR, 'red', 1967, { scissors: false });
+addCrossover(463, 816, 463, 804, DR, 'red', 1967);
 addCrossover(608, 742, 622, 742, DR, 'red', 1967, { scissors: false });
 addMiddleTurnback(798, 835, 798, 862, DR, 'red', 1972, { pto: true });
 addTailTurnback(798, 1010, 798, 1030, DR, 'red', 2002, { scissors: true });
@@ -1269,7 +1396,7 @@ addTrackNums(552, 742, DR, 'red', true, 1967);
 addTrackNums(798, 804, DR, 'red', false, 1972);
 
 /* Зелёная линия (2-я) */
-addCrossover(504, 790, 522, 790, DG, 'green', 1968, { scissors: true });
+addCrossover(524, 790, 536, 790, DG, 'green', 1968, { dir: -1 });
 addTailTurnback(557, 790, 570, 790, DG, 'green', 1968, { noCross: true });
 addCrossover(230, 738, 230, 752, DG, 'green', 1985);
 addCrossover(444, 690, 462, 690, DG, 'green', 2011, { scissors: true });
@@ -1470,12 +1597,92 @@ const headGeo = new THREE.BoxGeometry(.14, .05, .02);
 const bodyMat = new THREE.MeshStandardMaterial({ color: 0xe9eef5, metalness: .4, roughness: .35 });
 const headMat = new THREE.MeshBasicMaterial({ color: 0xfff3b0 });
 
+function projectStops(curve, stopPoints) {
+  const SAMPLES = 260;
+  const samp = curve.getSpacedPoints(SAMPLES);
+  return stopPoints.map(sp => {
+    let bi = 0, bd = Infinity;
+    for (let i = 0; i <= SAMPLES; i++) {
+      const d = samp[i].distanceToSquared(sp);
+      if (d < bd) { bd = d; bi = i; }
+    }
+    return bi / SAMPLES;
+  }).sort((a, b) => a - b);
+}
+
+function addTrainGroup(line, cA, cB, stopsA, stopsB, n, single = false) {
+  const LA = cA.getLength(), LB = cB.getLength();
+  const total = single ? 1 : n * 2;
+  for (let i = 0; i < total; i++) {
+    const g = new THREE.Group();
+    trainsG.add(g);
+    const cars = [];
+    const sm = trackMat[line];
+    for (let k = 0; k < NCAR; k++) {
+      const c = new THREE.Group();
+      c.add(new THREE.Mesh(carGeo, bodyMat));
+      const s1 = new THREE.Mesh(stripeGeoTrain, sm);
+      s1.position.y = -.02;
+      c.add(s1);
+      if (k === 0) {
+        const h = new THREE.Mesh(headGeo, headMat);
+        h.position.set(0, .02, CAR / 2 + .01);
+        c.add(h);
+      }
+      g.add(c);
+      cars.push(c);
+    }
+    const dir = single ? 1 : (i % 2 ? -1 : 1);
+    const u = single ? .15 : (((i >> 1) + (dir < 0 ? .5 : 0)) / n % 1);
+    trains.push({ g, cars, cA, cB, LA, LB, stopsA, stopsB, dir, u, dwell: 0, last: -1 });
+  }
+}
+
+function buildTrunkPoints(segs, Y) {
+  let P = [];
+  const stIds = new Set();
+  for (const k of segs) {
+    if (k === '@F1') {
+      if (Y < 1968 || Y > 1987) continue;
+      stIds.add('m28'); stIds.add('xetai');
+      const p = fork28XetaiPts.slice();
+      if (P.length && P[P.length - 1].distanceTo(p[0]) < .01) p.shift();
+      P = P.concat(p);
+      continue;
+    }
+    if (k === '@F2') {
+      if (Y < 1976) continue;
+      stIds.add('nizami'); stIds.add('m28');
+      const p = nizamiTo28Pts.slice();
+      if (P.length && P[P.length - 1].distanceTo(p[0]) < .01) p.shift();
+      P = P.concat(p);
+      continue;
+    }
+    const rev = k.endsWith('r');
+    const s = SEGM[rev ? k.slice(0, -1) : k];
+    if (!s || !isOpen(s.open, Y)) continue;
+    stIds.add(s.a); stIds.add(s.b);
+    let p = pts3(s.p);
+    if (rev) p = p.reverse();
+    if (P.length && P[P.length - 1].distanceTo(p[0]) < .01) p.shift();
+    P = P.concat(p);
+  }
+  return { P, stIds };
+}
+
+function concatDedup(a, b) {
+  const res = a.slice();
+  if (b.length && res.length && res[res.length - 1].distanceTo(b[0]) < .05) res.push(...b.slice(1));
+  else res.push(...b);
+  return res;
+}
+
 function getRoutesForMode() {
   if (splitMode === 'before') {
     return [
       { line: 'red', segs: ['R1','R2','R3','R4','R5','R6','R7','R8','R9','R10','R11'] },
       { line: 'red', segs: ['RB'], n: 1 },
-      { line: 'green', segs: ['R1','R2','@F1'], n: 2 },
+      { line: 'green', segs: ['R1','R2','@F1'], n: 2, onlyFork: true },
       { line: 'green', segs: ['G9r','G8r','G7r','G6r','G5r','G4r','G3r','@F2'] },
       { line: 'purple', segs: ['P1','P2','P3'] },
     ];
@@ -1483,7 +1690,6 @@ function getRoutesForMode() {
   return [
     { line: 'red', segs: ['R1','R2','R3','R4','R5','R6','R7','R8','R9','R10','R11'] },
     { line: 'red', segs: ['RB'], n: 1 },
-    { line: 'green', segs: ['G9r','G8r','G7r','G6r','G5r','G4r','G3r','G2r','G1'] },
     { line: 'purple', segs: ['P1','P2','P3'] },
   ];
 }
@@ -1496,70 +1702,38 @@ function buildTrains(Y) {
   trains = [];
 
   for (const r of getRoutesForMode()) {
-    let P = [];
-    const stIds = new Set();
-    for (const k of r.segs) {
-      if (k === '@F1') {
-        if (Y < 1968 || (Y >= 1988 && Y <= 1992)) continue;
-        stIds.add('m28'); stIds.add('xetai');
-        const p = fork28XetaiPts.slice();
-        if (P.length && P[P.length - 1].distanceTo(p[0]) < .01) p.shift();
-        P = P.concat(p);
-        continue;
-      }
-      if (k === '@F2') {
-        if (Y < 1976) continue;
-        stIds.add('nizami'); stIds.add('m28');
-        const p = nizamiTo28Pts.slice();
-        if (P.length && P[P.length - 1].distanceTo(p[0]) < .01) p.shift();
-        P = P.concat(p);
-        continue;
-      }
-      const rev = k.endsWith('r');
-      const s = SEGM[rev ? k.slice(0, -1) : k];
-      if (!s || !isOpen(s.open, Y)) continue;
-      stIds.add(s.a); stIds.add(s.b);
-      let p = pts3(s.p);
-      if (rev) p = p.reverse();
-      if (P.length && P[P.length - 1].distanceTo(p[0]) < .01) p.shift();
-      P = P.concat(p);
-    }
+    if (r.onlyFork && (Y < 1968 || Y > 1987)) continue;
+    const { P, stIds } = buildTrunkPoints(r.segs, Y);
     if (P.length < 2) continue;
-    const cA = mkCurve(offsetPts(P, .2)), cB = mkCurve(offsetPts(P, -.2)), cc = mkCurve(P), L = cc.getLength();
-    const SAMPLES = 240;
-    const samp = cc.getSpacedPoints(SAMPLES);
-    const stops = [...stIds].filter(id => isOpen(SM[id].open, Y) && !SM[id].build && !SM[id].plan).map(id => {
-      const sp = stObjs[id].p;
-      let bi = 0, bd = Infinity;
-      for (let i = 0; i <= SAMPLES; i++) {
-        const d = samp[i].distanceToSquared(sp);
-        if (d < bd) { bd = d; bi = i; }
-      }
-      return bi / SAMPLES;
-    }).sort((a, b) => a - b);
+    const cA = mkCurve(offsetPts(P, .2)), cB = mkCurve(offsetPts(P, -.2));
+    const stopPts = [...stIds].filter(id => isOpen(SM[id].open, Y) && !SM[id].build && !SM[id].plan).map(id => stObjs[id].p);
+    const n = r.n || Math.max(1, Math.round(cA.getLength() / 14));
+    addTrainGroup(r.line, cA, cB, projectStops(cA, stopPts), projectStops(cB, stopPts), n);
+  }
 
-    const n = r.n || Math.max(1, Math.round(L / 14));
-    for (let i = 0; i < n * 2; i++) {
-      const g = new THREE.Group();
-      trainsG.add(g);
-      const cars = [];
-      const sm = trackMat[r.line];
-      for (let k = 0; k < NCAR; k++) {
-        const c = new THREE.Group();
-        c.add(new THREE.Mesh(carGeo, bodyMat));
-        const s1 = new THREE.Mesh(stripeGeoTrain, sm);
-        s1.position.y = -.02;
-        c.add(s1);
-        if (k === 0) {
-          const h = new THREE.Mesh(headGeo, headMat);
-          h.position.set(0, .02, CAR / 2 + .01);
-          c.add(h);
-        }
-        g.add(c);
-        cars.push(c);
-      }
-      const dir = i % 2 ? -1 : 1;
-      trains.push({ g, cars, cA, cB, L, stops, dir, u: ((i >> 1) + (dir < 0 ? .5 : 0)) / n % 1, dwell: 0, last: -1 });
+  if (splitMode === 'before') {
+    if (Y >= 1993) {
+      const cII = mkCurve(pts3(CC_G1_II).reverse());
+      addTrainGroup('green', cII, cII, projectStops(cII, [V(448, 840, DG), V(545, 788, DG)]), projectStops(cII, [V(448, 840, DG), V(545, 788, DG)]), 1, true);
+    }
+    if (Y >= 2008 && Y <= 2025) {
+      const cI = mkCurve(pts3(CC_G1_I));
+      addTrainGroup('green', cI, cI, projectStops(cI, [V(478, 840, DG), V(545, 792, DG)]), projectStops(cI, [V(478, 840, DG), V(545, 792, DG)]), 1, true);
+    }
+  } else {
+    const { P, stIds } = buildTrunkPoints(['G9r','G8r','G7r','G6r','G5r','G4r','G3r'], Y);
+    if (P.length >= 2) {
+      const trunkStops = [...stIds].filter(id => isOpen(SM[id].open, Y) && !SM[id].build && !SM[id].plan).map(id => stObjs[id].p);
+      // I путь (dir > 0): Дарнагюль → Низами → ПРАВЫЙ перрон Джафар Джаббарлы → Хатаи
+      const ptsA = concatDedup(concatDedup(offsetPts(P, .2), pts3(CC_G2_I)), pts3(CC_G1_I));
+      const cA = mkCurve(ptsA);
+      const stopsA = projectStops(cA, trunkStops.concat([V(478, 840, DG), V(545, 792, DG)]));
+      // II путь (dir < 0): Хатаи → ЛЕВЫЙ перрон Джафар Джаббарлы → Низами → Дарнагюль
+      const ptsB = concatDedup(concatDedup(offsetPts(P, -.2), pts3(CC_G2_II).reverse()), pts3(CC_G1_II).reverse());
+      const cB = mkCurve(ptsB);
+      const stopsB = projectStops(cB, trunkStops.concat([V(448, 840, DG), V(545, 788, DG)]));
+      const n = Math.max(1, Math.round(cA.getLength() / 14));
+      addTrainGroup('green', cA, cB, stopsA, stopsB, n);
     }
   }
 }
@@ -1568,12 +1742,15 @@ const _t = new THREE.Vector3();
 function updTrains(dt) {
   for (let ti = 0; ti < trains.length; ti++) {
     const t = trains[ti];
+    const c = t.dir > 0 ? t.cA : t.cB;
+    const L = t.dir > 0 ? t.LA : t.LB;
+    const stops = t.dir > 0 ? t.stopsA : t.stopsB;
     if (t.dwell > 0) t.dwell -= dt;
     else {
       const old = t.u;
-      t.u += t.dir * 2.4 * dt / t.L;
-      for (let si = 0; si < t.stops.length; si++) {
-        const s = t.stops[si];
+      t.u += t.dir * 2.4 * dt / L;
+      for (let si = 0; si < stops.length; si++) {
+        const s = stops[si];
         if (s !== t.last && ((t.dir > 0 && old < s && t.u >= s) || (t.dir < 0 && old > s && t.u <= s))) {
           t.u = s; t.dwell = .9; t.last = s; break;
         }
@@ -1581,12 +1758,13 @@ function updTrains(dt) {
       if (t.u >= 1) { t.u = 1; t.dir = -1; t.dwell = 1.6; t.last = 1; }
       if (t.u <= 0) { t.u = 0; t.dir = 1; t.dwell = 1.6; t.last = 0; }
     }
-    const c = t.dir > 0 ? t.cA : t.cB;
+    const cNow = t.dir > 0 ? t.cA : t.cB;
+    const LNow = t.dir > 0 ? t.LA : t.LB;
     for (let k = 0; k < t.cars.length; k++) {
       const car = t.cars[k];
-      const uk = THREE.MathUtils.clamp(t.u - t.dir * k * (CAR + GAP) / t.L, 0, 1);
-      c.getPointAt(uk, car.position);
-      c.getTangentAt(uk, _t);
+      const uk = THREE.MathUtils.clamp(t.u - t.dir * k * (CAR + GAP) / LNow, 0, 1);
+      cNow.getPointAt(uk, car.position);
+      cNow.getTangentAt(uk, _t);
       if (t.dir < 0) _t.negate();
       car.lookAt(_t.add(car.position));
       car.position.y += .1;
@@ -1771,24 +1949,51 @@ function apply() {
   trainsG.visible = o.trains;
 
   for (const s of SEG) {
+    if (s.id === 'G1' || s.id === 'G2') {
+      segObjs[s.id].g.visible = true;
+      continue;
+    }
     const vis = isSegVisible(s, Y, o);
     segObjs[s.id].g.visible = vis;
     segObjs[s.id].shell.visible = vis && (o.tunnel || s.build || s.plan);
   }
+  const showG1L = Y >= 1993, showG1R = Y >= 2008;
+  const showG2After = splitMode === 'after';
+  const showG2Build = splitMode === 'before' && buildOn(Y) && o.build;
+  const ccRepair = Y === 2026 || Y === 2027;
+  g1Left.grp.visible = showG1L; g1Left.sh.visible = showG1L && o.tunnel;
+  g1Right.grp.visible = showG1R; g1Right.sh.visible = showG1R && o.tunnel;
+  g2Left.grp.visible = showG2After; g2Left.sh.visible = showG2After && o.tunnel;
+  g2Right.grp.visible = showG2After; g2Right.sh.visible = showG2After && o.tunnel;
+  g2BuildLeft.grp.visible = showG2Build; g2BuildLeft.sh.visible = showG2Build;
+  g2BuildRight.grp.visible = showG2Build; g2BuildRight.sh.visible = showG2Build;
+  ccBufL.visible = showG1L && splitMode === 'before';
+  ccBufR.visible = showG1R && splitMode === 'before';
+
   for (const l of distLbls) {
     const s = l.userData.seg;
-    const showForkG1 = splitMode === 'before' && s.id === 'G1' && Y >= 1968;
-    l.visible = o.dist && (showForkG1 || isSegVisible(s, Y, o));
+    if (s.id === 'G1') l.visible = o.dist && Y >= 1968 && !(Y >= 1988 && Y <= 1992);
+    else if (s.id === 'G2') l.visible = o.dist && Y >= 1976;
+    else l.visible = o.dist && isSegVisible(s, Y, o);
   }
   for (const st of ST) {
-    const hideCc = splitMode === 'before' && st.id === 'cc';
-    const vis = hideCc ? false : (st.plan ? isPlan : st.build ? (o.build && buildOn(Y)) : isOpen(st.open, Y));
+    const vis = st.plan ? isPlan : st.build ? (o.build && buildOn(Y)) : isOpen(st.open, Y);
     stObjs[st.id].g.visible = vis;
     const L = stLbls[st.id];
     L.visible = vis && o.labels;
     const nextName = nameAt(st, Y);
     if (L.element.textContent !== nextName) L.element.textContent = nextName;
     L.element.classList.toggle('sel', st.id === selId);
+  }
+  if (ccLeftG && ccRightG && ccRightParts) {
+    ccLeftG.visible = Y >= 1993;
+    ccRightG.visible = Y >= 2008;
+    ccRightParts.platR.material = ccRepair ? repairPlatMat : platMat;
+    ccRightParts.stripeR.material = ccRepair ? ptoMat : trackMat.green;
+    ccRightParts.hallR.material = ccRepair ? repairHallMat : stMat.green;
+    ccRightParts.edR.material = ccRepair ? repairEdgeMat : edgeMat;
+    ccRepairLbl.visible = ccRepair && o.labels;
+    ccRepairLine.visible = ccRepair;
   }
   for (const k in depotSets) {
     const d = depotSets[k];
@@ -1799,7 +2004,7 @@ function apply() {
     m.obj.visible = Y >= m.from && (!m.to || Y <= m.to) && (!m.build || o.build) && (!m.plan || isPlan) && (!m.afterOnly || splitMode === 'after') && (!m.beforeOnly || splitMode === 'before') && (!m.lbl || o.labels) && (!m.distOnly || o.dist) && (!m.tunnelOnly || o.tunnel);
   }
 
-  const showForkXetai = splitMode === 'before' && Y >= 1968 && !(Y >= 1988 && Y <= 1992);
+  const showForkXetai = Y >= 1968 && Y <= 1987;
   fork28XetaiGroup.visible = showForkXetai;
   fork28XetaiShell.visible = showForkXetai && o.tunnel;
 
@@ -1818,7 +2023,7 @@ function apply() {
   }
   listStations();
   if (selId) {
-    if (stObjs[selId].g.visible) showInfo(selId);
+    if (stObjs[selId].g.visible) { updateRings(); showInfo(selId); }
     else closeInfo();
   }
   labelsDirty = true;
@@ -1826,7 +2031,7 @@ function apply() {
 
 function stats() {
   const Y = YEAR;
-  const n = ST.filter(s => !s.build && !s.plan && isOpen(s.open, Y) && !(splitMode === 'before' && s.id === 'cc')).length;
+  const n = ST.filter(s => !s.build && !s.plan && isOpen(s.open, Y)).length;
   const len = SEG.filter(s => !s.build && !s.plan && s.len && isOpen(s.open, Y)).reduce((a, s) => a + s.len, 0);
   const lines = new Set(SEG.filter(s => !s.build && !s.plan && isOpen(s.open, Y)).map(s => s.line)).size;
   const depots = 1 + (Y >= 2022 ? 1 : 0);
@@ -1874,8 +2079,7 @@ function renderTab() {
       const f = () => {
         const id = el.dataset.id, s = SM[id];
         if (s.build && !$('tBuild').checked) $('tBuild').checked = true;
-        if (id === 'cc' && YEAR < PLAN_YEAR) setYear(PLAN_YEAR);
-        else if (!(s.build ? buildOn(YEAR) : isOpen(s.open, YEAR))) setYear(s.build ? 2026 : +s.open.slice(0, 4));
+        if (!(s.build ? buildOn(YEAR) : isOpen(s.open, YEAR))) setYear(s.build ? 2026 : +s.open.slice(0, 4));
         else apply();
         select(id, true);
       };
@@ -1921,7 +2125,7 @@ function renderTab() {
   } else if (tab === 'hist') {
     B.innerHTML = `<h3>${esc(T('histTitle'))}</h3><p style="font-size:11.5px;color:var(--mute)">${esc(T('histHint'))}</p>` +
       HIST.map(h => `<div class="ev" style="--c:${LINES[h[2]].css}" data-y="${h[0].slice(0, 4)}"><b>${fmtD(h[0])}</b><span>${esc(trObj(h[1]))}</span></div>`).join('') +
-      `<h3>${esc(T('activeBuild'))}</h3><div class="ev" style="--c:#9aa3b2" data-y="2026"><b>2026</b><span>${esc(T('activeBuild1'))}</span></div><div class="ev" style="--c:#9aa3b2" data-y="2026"><b>${esc(T('underConstr'))}</b><span>${esc(T('activeBuild2'))}</span></div>`;
+      `<h3>${esc(T('activeBuild'))}</h3><div class="ev" style="--c:#9aa3b2" data-y="2026"><b>2026</b><span>${esc(T('activeBuild1'))}</span></div><div class="ev" style="--c:#9aa3b2" data-y="2026"><b>${esc(T('underConstr'))}</b><span>${esc(T('activeBuild2'))}</span></div><div class="ev" style="--c:#ffb347" data-y="2026"><b>2026–2027</b><span>${esc(T('activeBuild3'))}</span></div>`;
     B.querySelectorAll('.ev').forEach(el => el.onclick = () => setYear(+el.dataset.y));
   } else if (tab === 'ren') {
     B.innerHTML = `<h3>${esc(T('renTitle'))}</h3><p style="font-size:11.5px;color:var(--mute)">${esc(T('renHint'))}</p>` +
@@ -1996,15 +2200,31 @@ const ring = new THREE.Mesh(new THREE.TorusGeometry(1.3, .05, 8, 48), new THREE.
 ring.rotation.x = Math.PI / 2;
 ring.visible = false;
 scene.add(ring);
+const ring2 = new THREE.Mesh(new THREE.TorusGeometry(.95, .05, 8, 48), new THREE.MeshBasicMaterial({ color: 0xffd23f }));
+ring2.rotation.x = Math.PI / 2;
+ring2.visible = false;
+scene.add(ring2);
+
+function updateRings() {
+  if (!selId) { ring.visible = false; ring2.visible = false; return; }
+  ring.visible = true;
+  if (selId === 'cc') {
+    ring.position.copy(V(450, 840, DG + .3));
+    ring2.position.copy(V(476, 840, DG + .3));
+    ring2.visible = YEAR >= 2008;
+  } else {
+    ring.position.copy(stObjs[selId].p).add(new THREE.Vector3(0, .3, 0));
+    ring2.visible = false;
+  }
+}
 
 function select(id, fly) {
   if (!SM[id]) return;
   selId = id;
-  ring.visible = true;
-  ring.position.copy(stObjs[id].p).add(new THREE.Vector3(0, .3, 0));
+  updateRings();
   for (const k in stLbls) stLbls[k].element.classList.toggle('sel', k === id);
   showInfo(id);
-  if (fly) flyTo(stObjs[id].p.clone(), 13);
+  if (fly) flyTo(stObjs[id].p.clone(), id === 'cc' ? 14 : 13);
 }
 
 function showInfo(id) {
@@ -2021,7 +2241,9 @@ function showInfo(id) {
     ? stNamesList.map(([d, n]) => `${esc(n)} <small style="color:#8593aa">${LANG === 'ru' ? `с ${fmtD(d)}` : `${fmtD(d)}-dən`}</small>`).join('<br>')
     : '—';
   const tr = st.tr ? `<span class="nb" data-id="${st.tr}">${esc(nameAt(SM[st.tr], Y))}</span> (${esc(lineName(SM[st.tr].line))})` : '—';
-  const typeStr = st.ground ? T('groundSt') : st.plan ? T('plannedLbl') : st.build ? T('underConstr') : T('underground');
+  const typeStr = st.id === 'cc'
+    ? (Y < 2008 ? T('ccHalfType') : (Y === 2026 || Y === 2027) ? T('ccRepairType') : T('ccDualType'))
+    : st.ground ? T('groundSt') : st.plan ? T('plannedLbl') : st.build ? T('underConstr') : T('underground');
   const openStr = st.plan ? `${st.planYear || '2025–2030'} (${LANG === 'ru' ? 'план' : 'plan'})` : st.build ? T('underConstr2026') : fmtD(st.open);
   const noteTxt = st.note ? trObj(st.note) : '';
   const srcHtml = st.src ? `<a class="src-link" href="${esc(st.src.url)}" target="_blank" rel="noopener noreferrer">↗ ${esc(T('infoSrc'))}: ${esc(trObj(st.src.label))}</a>` : '';
@@ -2041,7 +2263,6 @@ function showInfo(id) {
     const targetId = el.dataset.id, s = SM[targetId];
     if (s.build && !$('tBuild').checked) $('tBuild').checked = true;
     if (s.plan && !planOn(YEAR)) setYear(PLAN_YEAR);
-    else if (targetId === 'cc' && YEAR < PLAN_YEAR) setYear(PLAN_YEAR);
     else if (!s.plan && !(s.build ? buildOn(YEAR) : isOpen(s.open, YEAR))) setYear(s.build ? 2026 : +s.open.slice(0, 4));
     else apply();
     select(targetId, true);
@@ -2051,6 +2272,7 @@ function showInfo(id) {
 function closeInfo() {
   selId = null;
   ring.visible = false;
+  ring2.visible = false;
   $('info').classList.add('hidden');
   for (const k in stLbls) stLbls[k].element.classList.remove('sel');
 }
@@ -2066,7 +2288,7 @@ const VIEWS = {
   all: () => flyTo(new THREE.Vector3(-2, -2, -6), 78, new THREE.Vector3(.35, .8, .75)),
   top: () => flyTo(new THREE.Vector3(-2, 0, -6), 92, new THREE.Vector3(0, 1, .02)),
   side: () => flyTo(new THREE.Vector3(-2, -3, 2), 70, new THREE.Vector3(.05, .12, 1)),
-  m28: () => flyTo(V(456, 835, -3), 12, new THREE.Vector3(.7, .8, .8)),
+  m28: () => flyTo(V(463, 838, -3), 14, new THREE.Vector3(.65, .85, .8)),
   tc1: () => flyTo(V(560, 590, 0), 26, new THREE.Vector3(.4, .9, .7)),
   tc2: () => flyTo(V(380, 540, 0), 28, new THREE.Vector3(.4, .9, .7)),
   l3: () => flyTo(V(190, 880, -2.5), 34, new THREE.Vector3(.6, .8, .7)),
@@ -2313,8 +2535,12 @@ function loop() {
   controls.autoRotate = $('tRotate').checked && !fly;
   if (!reduce && trainsG.visible) updTrains(dt);
   if (ring.visible) {
-    const s = 1 + .15 * Math.sin(t * 4);
+    const s = (selId === 'cc' ? .75 : 1) * (1 + .15 * Math.sin(t * 4));
     ring.scale.set(s, s, s);
+  }
+  if (ring2.visible) {
+    const s2 = 1 + .15 * Math.sin(t * 4);
+    ring2.scale.set(s2, s2, s2);
   }
   controls.update();
   renderer.render(scene, camera);
