@@ -481,7 +481,9 @@ const I18N = {
     ev1979Close: 'Nizami istiqamətində II yol açılıb; I yol müvəqqəti möhkəmləndirmə işlərinə bağlanıb',
     ev1988Recon: '28 May – Xətai hərəkəti dayandırılıb, köhnə II yol sökülüb; Cəfər Cabbarlı stansiyasının tikintisi',
     ccRepairLbl: 'Təmir (I yol)',
+    ccClosedLbl: 'İşləmir (I yol)',
     ccRepairType: 'Yeraltı (2 platforma; sağ zal — I yol təmirdədir)',
+    ccClosedType: 'Yeraltı (2 platforma; sağ zal — I yol fəaliyyət göstərmir)',
     ccDualType: 'Yeraltı (2 ayrı platforma — I və II yol)',
     ccHalfType: 'Yeraltı (sol yarımstansiya — II yol)',
   },
@@ -587,7 +589,9 @@ const I18N = {
     ev1979Close: 'Открыт II путь на Низами; I путь временно закрыт на укрепительные работы (14.04.1979–28.04.1980)',
     ev1988Recon: 'Движение 28 Мая – Хатаи закрыто, демонтаж старого II пути; строительство ст. Джафар Джаббарлы',
     ccRepairLbl: 'Ремонт (I путь)',
+    ccClosedLbl: 'Не действует (I путь)',
     ccRepairType: 'Подземная (2 перрона; правый зал — I путь на ремонте)',
+    ccClosedType: 'Подземная (2 перрона; правый зал — I путь не действует)',
     ccDualType: 'Подземная (2 отдельных перрона — I и II путь)',
     ccHalfType: 'Подземная (левый зал — II путь)',
   }
@@ -649,7 +653,7 @@ const ST = [
   { id:'cc', line:'green', x:463, y:840, d:DG, a:90, open:'1993-10-27',
     names:{ az:[['1993-10-27','Cəfər Cabbarlı']], ru:[['1993-10-27','Джафар Джаббарлы']] },
     tr:'m28',
-    note:{ az:'28 May stansiyasının sol və sağ tərəfində yerləşən 2 ayrı platformadan ibarətdir: sol (qərb) zal — II yol (27.10.1993), sağ (şərq) zal — I yol (16.12.2008; 2026–2027-ci illərdə təmirdədir). Xətlər ayrıldıqdan sonra Xətaidən gələn qatarlar sol platformaya (Nizami istiqamətində), Nizamidən gələn qatarlar isə sağ platformaya (Xətai istiqamətində) daxil olur.', ru:'Состоит из 2 отдельных перронов по бокам от станции «28 Мая»: левый (западный) зал — II путь (откр. 27.10.1993), правый (восточный) зал — I путь (откр. 16.12.2008; в 2026–2027 гг. на ремонте). После разделения линий поезда со стороны «Хатаи» прибывают на левый перрон (к «Низами»), а со стороны «Низами» — на правый перрон (к «Хатаи»).' } },
+    note:{ az:'28 May stansiyasının sol və sağ tərəfində yerləşən 2 ayrı platformadan ibarətdir: sol (qərb) zal — II yol (27.10.1993), sağ (şərq) zal — I yol (16.12.2008). 2008–2027-ci illərdə sağ platforma fəaliyyət göstərmir (2026–2027-də təmir/yenidənqurma) və məkik qatar yalnız sol platformadan (II yol) Xətaiyə gedib-qayıdır. Xətlər ayrıldıqdan sonra (2030–2045) hər iki platforma işləyir: Xətaidən → sol platforma, Nizamidən → sağ platforma.', ru:'Состоит из 2 отдельных перронов по бокам от станции «28 Мая»: левый (западный) зал — II путь (откр. 27.10.1993), правый (восточный) зал — I путь (откр. 16.12.2008). В 2008–2027 гг. правый перрон не функционирует (в 2026–2027 гг. на ремонте/реконструкции), а поезд-челнок ходит только от левого перрона (II путь) до «Шах Исмаил Хатаи» и обратно по тому же пути. После разделения линий (2030–2045) работают оба перрона: с «Хатаи» → левый перрон, с «Низами» → правый перрон.' } },
   { id:'nizami', line:'green', x:400, y:885, d:DG, a:0, open:'1976-12-31',
     names:{ az:[['1976-12-31','Nizami']], ru:[['1976-12-31','Низами']] },
     note:{ az:'Nizami – Elmlər Akademiyası peregonunda keçmiş SSRİ metropolitenləri arasında ən dik qalxma var (62‰).', ru:'На перегоне Низами – Элмляр Академиясы находится самый крутой уклон среди метрополитенов бывшего СССР (62‰).' } },
@@ -1050,12 +1054,13 @@ function mkSingleTrack(pts, mat, shMat, segRef) {
   const c = mkCurve(pts3(pts));
   const n = Math.max(14, Math.round(c.getLength() * 7));
   const grp = new THREE.Group();
-  grp.add(new THREE.Mesh(new THREE.TubeGeometry(c, n, .055, 6, false), mat));
+  const rail = new THREE.Mesh(new THREE.TubeGeometry(c, n, .055, 6, false), mat);
+  grp.add(rail);
   const sh = new THREE.Mesh(new THREE.TubeGeometry(c, n, .30, 10, false), shMat);
   if (segRef) { sh.userData.seg = segRef; shellMeshes.push(sh); }
   grp.add(sh);
   scene.add(grp);
-  return { grp, sh, curve: c };
+  return { grp, rail, sh, curve: c };
 }
 const g1Left  = mkSingleTrack(CC_G1_II, trackMat.green, shellMat.green, SEGM['G1']);
 const g1Right = mkSingleTrack(CC_G1_I,  trackMat.green, shellMat.green, SEGM['G1']);
@@ -1125,7 +1130,7 @@ for (const st of ST) {
     ccRepairLbl.element.style.color = '#ffb347';
     ccRepairLbl.element.style.borderColor = 'rgba(255,179,71,.7)';
     ccRepairLbl.element.style.borderStyle = 'dashed';
-    regLabel(ccRepairLbl, () => { ccRepairLbl.element.textContent = T('ccRepairLbl'); });
+    regLabel(ccRepairLbl, () => { ccRepairLbl.element.textContent = (YEAR === 2026 || YEAR === 2027) ? T('ccRepairLbl') : T('ccClosedLbl'); });
 
     ccRepairLine = new THREE.Line(
       new THREE.BufferGeometry().setFromPoints([V(478, 854, DG + .06), V(478, 806, DG + .06)]),
@@ -1716,10 +1721,6 @@ function buildTrains(Y) {
       const cII = mkCurve(pts3(CC_G1_II).reverse());
       addTrainGroup('green', cII, cII, projectStops(cII, [V(448, 840, DG), V(545, 788, DG)]), projectStops(cII, [V(448, 840, DG), V(545, 788, DG)]), 1, true);
     }
-    if (Y >= 2008 && Y <= 2025) {
-      const cI = mkCurve(pts3(CC_G1_I));
-      addTrainGroup('green', cI, cI, projectStops(cI, [V(478, 840, DG), V(545, 792, DG)]), projectStops(cI, [V(478, 840, DG), V(545, 792, DG)]), 1, true);
-    }
   } else {
     const { P, stIds } = buildTrunkPoints(['G9r','G8r','G7r','G6r','G5r','G4r','G3r'], Y);
     if (P.length >= 2) {
@@ -1960,9 +1961,11 @@ function apply() {
   const showG1L = Y >= 1993, showG1R = Y >= 2008;
   const showG2After = splitMode === 'after';
   const showG2Build = splitMode === 'before' && buildOn(Y) && o.build;
+  const ccInactive = Y >= 2008 && splitMode === 'before';
   const ccRepair = Y === 2026 || Y === 2027;
   g1Left.grp.visible = showG1L; g1Left.sh.visible = showG1L && o.tunnel;
   g1Right.grp.visible = showG1R; g1Right.sh.visible = showG1R && o.tunnel;
+  g1Right.rail.material = ccInactive ? buildTrack : trackMat.green;
   g2Left.grp.visible = showG2After; g2Left.sh.visible = showG2After && o.tunnel;
   g2Right.grp.visible = showG2After; g2Right.sh.visible = showG2After && o.tunnel;
   g2BuildLeft.grp.visible = showG2Build; g2BuildLeft.sh.visible = showG2Build;
@@ -1988,12 +1991,13 @@ function apply() {
   if (ccLeftG && ccRightG && ccRightParts) {
     ccLeftG.visible = Y >= 1993;
     ccRightG.visible = Y >= 2008;
-    ccRightParts.platR.material = ccRepair ? repairPlatMat : platMat;
-    ccRightParts.stripeR.material = ccRepair ? ptoMat : trackMat.green;
-    ccRightParts.hallR.material = ccRepair ? repairHallMat : stMat.green;
-    ccRightParts.edR.material = ccRepair ? repairEdgeMat : edgeMat;
-    ccRepairLbl.visible = ccRepair && o.labels;
-    ccRepairLine.visible = ccRepair;
+    ccRightParts.platR.material = ccInactive ? repairPlatMat : platMat;
+    ccRightParts.stripeR.material = ccInactive ? ptoMat : trackMat.green;
+    ccRightParts.hallR.material = ccInactive ? repairHallMat : stMat.green;
+    ccRightParts.edR.material = ccInactive ? repairEdgeMat : edgeMat;
+    ccRepairLbl.element.textContent = ccRepair ? T('ccRepairLbl') : T('ccClosedLbl');
+    ccRepairLbl.visible = ccInactive && o.labels;
+    ccRepairLine.visible = ccInactive;
   }
   for (const k in depotSets) {
     const d = depotSets[k];
@@ -2242,7 +2246,7 @@ function showInfo(id) {
     : '—';
   const tr = st.tr ? `<span class="nb" data-id="${st.tr}">${esc(nameAt(SM[st.tr], Y))}</span> (${esc(lineName(SM[st.tr].line))})` : '—';
   const typeStr = st.id === 'cc'
-    ? (Y < 2008 ? T('ccHalfType') : (Y === 2026 || Y === 2027) ? T('ccRepairType') : T('ccDualType'))
+    ? (Y < 2008 ? T('ccHalfType') : (Y === 2026 || Y === 2027) ? T('ccRepairType') : Y < PLAN_YEAR ? T('ccClosedType') : T('ccDualType'))
     : st.ground ? T('groundSt') : st.plan ? T('plannedLbl') : st.build ? T('underConstr') : T('underground');
   const openStr = st.plan ? `${st.planYear || '2025–2030'} (${LANG === 'ru' ? 'план' : 'plan'})` : st.build ? T('underConstr2026') : fmtD(st.open);
   const noteTxt = st.note ? trObj(st.note) : '';
