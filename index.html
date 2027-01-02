@@ -138,6 +138,10 @@ body.tools-open #info{left:236px}
 #info .nb{cursor:pointer;text-decoration:underline dotted rgba(255,255,255,.35);text-underline-offset:2px}
 #info .nb:hover{color:var(--acc);text-decoration-color:var(--acc)}
 #info .note{margin-top:8px;font-size:12px;color:var(--soft);border-top:1px solid var(--hair);padding-top:7px;line-height:1.45}
+.split-toggle{display:flex;align-items:center;justify-content:center;width:100%;margin:0 0 9px;padding:7px 10px;border-radius:9px;border:1px solid rgba(34,167,80,.55);background:rgba(34,167,80,.16);color:var(--ink);font-size:12px;font-weight:600;cursor:pointer;transition:background .14s,border-color .14s,color .14s}
+.split-toggle:hover{background:rgba(34,167,80,.28);border-color:rgba(34,167,80,.85)}
+.split-toggle.on{border-color:rgba(255,210,63,.55);background:rgba(255,210,63,.14);color:var(--acc)}
+.split-toggle.on:hover{background:rgba(255,210,63,.24);border-color:rgba(255,210,63,.85)}
 
 #tip{position:fixed;z-index:9;pointer-events:none;background:rgba(8,13,22,.88);border:1px solid var(--hair-hi);border-radius:8px;padding:5px 9px;font-size:11.5px;color:var(--ink);display:none;max-width:260px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 20px rgba(0,0,0,.4)}
 
@@ -457,6 +461,7 @@ const I18N = {
     activeBuild2: '«Dərnəgül» elektrodeposu TÇ-2',
     activeBuild3: 'Cəfər Cabbarlı (sağ platforma / I yol təmiri və Nizami tunelləri)',
     plan2027: '2027: Cəfər Cabbarlının sağ platformasında (I yol) təmir gedir; B-4 («20 Sentyabr») və xətlərin ayrılması gözlənilir',
+    plan2027After: '2027 (ayrıldıqdan sonra): Qırmızı və Yaşıl xətlər ayrılıb; «Cəfər Cabbarlı»nın hər iki platforması işləyir',
     plan2030: 'Konseptual inkişaf (2030–2045): 10 yeni stansiya (B-4–B-8, Y-14–Y-17)',
     renTitle: 'Stansiyaların adlarının dəyişməsi',
     renHint: 'Zaman şkalasını dəyişdikdə 3D modeldəki adlar da həmin ilin adına çevrilir.',
@@ -480,7 +485,8 @@ const I18N = {
     ev1979Close: 'Nizami istiqamətində II yol açılıb; I yol müvəqqəti möhkəmləndirmə işlərinə bağlanıb',
     ev1988Recon: '28 May – Xətai hərəkəti dayandırılıb, köhnə II yol sökülüb; Cəfər Cabbarlı stansiyasının tikintisi',
     ccRepairLbl: 'Təmir (I yol)',
-    ccClosedLbl: 'İşləmir (I yol)',
+    btnAfterSplit: 'Ayrıldıqdan sonra',
+    btnBeforeSplit: '← Ayrılmadan əvvəl',
     ccRepairType: 'Yeraltı (2 platforma; sağ zal — I yol təmirdədir)',
     ccClosedType: 'Yeraltı (2 platforma; sağ zal — I yol fəaliyyət göstərmir)',
     ccDualType: 'Yeraltı (2 ayrı platforma — I və II yol)',
@@ -564,6 +570,7 @@ const I18N = {
     activeBuild2: 'Электродепо ТЧ-2 «Дарнагюль»',
     activeBuild3: 'Джафар Джаббарлы (ремонт правого перрона / I пути и тоннели к Низами)',
     plan2027: '2027: идёт ремонт правого перрона «Джафар Джаббарлы» (I путь); ожидается открытие B-4 («20 Сентября») и разделение линий',
+    plan2027After: '2027 (после разделения): Красная и Зелёная линии разделены; оба перрона «Джафар Джаббарлы» работают',
     plan2030: 'Концептуальное развитие (2030–2045): 10 новых станций (B-4–B-8, Y-14–Y-17)',
     renTitle: 'Переименования станций',
     renHint: 'При переключении шкалы времени названия в 3D-модели обновляются на выбранный год.',
@@ -587,7 +594,8 @@ const I18N = {
     ev1979Close: 'Открыт II путь на Низами; I путь временно закрыт на укрепительные работы (14.04.1979–28.04.1980)',
     ev1988Recon: 'Движение 28 Мая – Хатаи закрыто, демонтаж старого II пути; строительство ст. Джафар Джаббарлы',
     ccRepairLbl: 'Ремонт (I путь)',
-    ccClosedLbl: 'Не действует (I путь)',
+    btnAfterSplit: 'После разделения',
+    btnBeforeSplit: '← До разделения',
     ccRepairType: 'Подземная (2 перрона; правый зал — I путь на ремонте)',
     ccClosedType: 'Подземная (2 перрона; правый зал — I путь не действует)',
     ccDualType: 'Подземная (2 отдельных перрона — I и II путь)',
@@ -1127,7 +1135,7 @@ for (const st of ST) {
     ccRepairLbl.element.style.color = '#ffb347';
     ccRepairLbl.element.style.borderColor = 'rgba(255,179,71,.7)';
     ccRepairLbl.element.style.borderStyle = 'dashed';
-    regLabel(ccRepairLbl, () => { ccRepairLbl.element.textContent = (YEAR === 2026 || YEAR === 2027) ? T('ccRepairLbl') : T('ccClosedLbl'); });
+    regLabel(ccRepairLbl, () => { ccRepairLbl.element.textContent = T('ccRepairLbl'); });
 
     ccRepairLine = new THREE.Line(
       new THREE.BufferGeometry().setFromPoints([V(478, 854, DG + .06), V(478, 806, DG + .06)]),
@@ -1572,7 +1580,7 @@ function railLink(p, textKey, set, lp) {
 }
 
 /* ================= ПОЕЗДА ================= */
-let splitMode = 'before';
+let splitMode = 'before', manualSplit = false;
 const trainsG = new THREE.Group();
 scene.add(trainsG);
 let trains = [];
@@ -1791,7 +1799,7 @@ function yearEvents(Y) {
   } else if (!parts.length && Y === 1988) {
     parts.push(T('ev1988Recon'));
   } else if (!parts.length && Y === 2027) {
-    parts.push(T('plan2027'));
+    parts.push((Y === YEAR && splitMode === 'after') ? T('plan2027After') : T('plan2027'));
   } else if (!parts.length && Y === PLAN_YEAR) {
     parts.push(T('plan2030'));
   }
@@ -1927,7 +1935,8 @@ function applyChrome() {
 
 function apply() {
   const o = opt(), Y = YEAR, isPlan = planOn(Y);
-  splitMode = Y >= PLAN_YEAR ? 'after' : 'before';
+  if (Y < 2026) manualSplit = false;
+  splitMode = (Y >= PLAN_YEAR || (Y === 2027 && manualSplit)) ? 'after' : 'before';
   syncSliderToYear();
   groundG.visible = o.ground;
   trainsG.visible = o.trains;
@@ -1944,13 +1953,12 @@ function apply() {
   const showG1L = Y >= 1993, showG1R = Y >= 2008;
   const showG2After = splitMode === 'after';
   const showG2Build = splitMode === 'before' && buildOn(Y) && o.build;
-  const ccInactive = Y >= 2008 && splitMode === 'before';
-  const ccRepair = Y === 2026 || Y === 2027;
+  const ccRepair = (Y === 2026 || Y === 2027) && splitMode === 'before';
   g1Left.grp.visible = showG1L; g1Left.sh.visible = showG1L && o.tunnel;
   g1Right.grp.visible = showG1R; g1Right.sh.visible = showG1R && o.tunnel;
-  g1Right.rail.material = ccInactive ? buildTrack : trackMat.green;
+  g1Right.rail.material = ccRepair ? buildTrack : trackMat.green;
   g1RightEast.grp.visible = showG1L; g1RightEast.sh.visible = showG1L && o.tunnel;
-  g1RightEast.rail.material = splitMode === 'before' ? buildTrack : trackMat.green;
+  g1RightEast.rail.material = trackMat.green;
   g2Left.grp.visible = showG2After; g2Left.sh.visible = showG2After && o.tunnel;
   g2Right.grp.visible = showG2After; g2Right.sh.visible = showG2After && o.tunnel;
   g2BuildLeft.grp.visible = showG2Build; g2BuildLeft.sh.visible = showG2Build;
@@ -1976,13 +1984,13 @@ function apply() {
   if (ccLeftG && ccRightG && ccRightParts) {
     ccLeftG.visible = Y >= 1993;
     ccRightG.visible = Y >= 2008;
-    ccRightParts.platR.material = ccInactive ? repairPlatMat : platMat;
-    ccRightParts.stripeR.material = ccInactive ? ptoMat : trackMat.green;
-    ccRightParts.hallR.material = ccInactive ? repairHallMat : stMat.green;
-    ccRightParts.edR.material = ccInactive ? repairEdgeMat : edgeMat;
-    ccRepairLbl.element.textContent = ccRepair ? T('ccRepairLbl') : T('ccClosedLbl');
-    ccRepairLbl.visible = ccInactive && o.labels;
-    ccRepairLine.visible = ccInactive;
+    ccRightParts.platR.material = ccRepair ? repairPlatMat : platMat;
+    ccRightParts.stripeR.material = ccRepair ? ptoMat : trackMat.green;
+    ccRightParts.hallR.material = ccRepair ? repairHallMat : stMat.green;
+    ccRightParts.edR.material = ccRepair ? repairEdgeMat : edgeMat;
+    ccRepairLbl.element.textContent = T('ccRepairLbl');
+    ccRepairLbl.visible = ccRepair && o.labels;
+    ccRepairLine.visible = ccRepair;
   }
   for (const k in depotSets) {
     const d = depotSets[k];
@@ -2009,6 +2017,7 @@ function apply() {
     lastMetaKey = metaKey;
     stats();
     evLine();
+    if (Y === 2027) renderTimelineMarkers();
   }
   listStations();
   if (selId) {
@@ -2228,15 +2237,20 @@ function showInfo(id) {
     ? stNamesList.map(([d, n]) => `${esc(n)} <small style="color:#8593aa">${LANG === 'ru' ? `с ${fmtD(d)}` : `${fmtD(d)}-dən`}</small>`).join('<br>')
     : '—';
   const tr = st.tr ? `<span class="nb" data-id="${st.tr}">${esc(nameAt(SM[st.tr], Y))}</span> (${esc(lineName(SM[st.tr].line))})` : '—';
+  const ccRepairNow = (Y === 2026 || Y === 2027) && splitMode === 'before';
   const typeStr = st.id === 'cc'
-    ? (Y < 2008 ? T('ccHalfType') : (Y === 2026 || Y === 2027) ? T('ccRepairType') : Y < PLAN_YEAR ? T('ccClosedType') : T('ccDualType'))
+    ? (Y < 2008 ? T('ccHalfType') : splitMode === 'after' ? T('ccDualType') : ccRepairNow ? T('ccRepairType') : T('ccClosedType'))
     : st.ground ? T('groundSt') : st.plan ? T('plannedLbl') : st.build ? T('underConstr') : T('underground');
   const openStr = st.plan ? `${st.planYear || '2025–2030'} (${LANG === 'ru' ? 'план' : 'plan'})` : st.build ? T('underConstr2026') : fmtD(st.open);
   const noteTxt = st.note ? trObj(st.note) : '';
   const srcHtml = st.src ? `<a class="src-link" href="${esc(st.src.url)}" target="_blank" rel="noopener noreferrer">↗ ${esc(T('infoSrc'))}: ${esc(trObj(st.src.label))}</a>` : '';
+  const splitBtnHtml = (Y === 2027 && (st.id === 'm28' || st.id === 'cc'))
+    ? `<button type="button" class="split-toggle${splitMode === 'after' ? ' on' : ''}" id="btnSplit2027">${esc(splitMode === 'after' ? T('btnBeforeSplit') : T('btnAfterSplit'))}</button>`
+    : '';
   $('info').innerHTML = `<button type="button" class="x" aria-label="${esc(T('infoClose'))}">×</button>
     <h2>${st.code ? `<span class="st-code">${esc(st.code)}</span>` : ''}${esc(nameAt(st, Y))}</h2>
     <div class="badge"><i style="background:${L.css}"></i>${esc(lineName(st.line))}</div>
+    ${splitBtnHtml}
     <dl>
       <dt>${esc(T('infoOpen'))}</dt><dd>${esc(openStr)}</dd>
       <dt>${esc(T('infoType'))}</dt><dd>${esc(typeStr)}</dd>
@@ -2246,6 +2260,11 @@ function showInfo(id) {
     </dl>${noteTxt ? `<div class="note">${esc(noteTxt)}</div>` : ''}${srcHtml}`;
   $('info').classList.remove('hidden');
   $('info').querySelector('.x').onclick = closeInfo;
+  const splitBtn = $('btnSplit2027');
+  if (splitBtn) splitBtn.onclick = () => {
+    manualSplit = !manualSplit;
+    apply();
+  };
   $('info').querySelectorAll('.nb').forEach(el => el.onclick = () => {
     const targetId = el.dataset.id, s = SM[targetId];
     if (s.build && !$('tBuild').checked) $('tBuild').checked = true;
